@@ -163,6 +163,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         MenuRow(Sym.DesktopWindows, "Desktop Site", null, onClick = { tab?.let { Browser.setDesktop(it, !it.desktop) } }, checked = tab?.desktop == true, enabled = tab != null) {
             Checkbox(checked = tab?.desktop == true, onCheckedChange = null, enabled = tab != null)
         }
+        MenuRow(Sym.Bookmark, "Bookmarks", if (Prefs.bookmarks.isEmpty()) "Nothing saved yet" else "${Prefs.bookmarks.size} saved", onClick = { onAction(MenuAction.Bookmark) })
 
         // ---- "More" handle: tap (or just scroll) to reach the extra tools, tap again to go back up.
         val opened = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f
