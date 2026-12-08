@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
-  "name": "Ark helper",
+  "name": "Arq helper",
   "version": "1.7",
-  "description": "Built-in helper for the Ark browser (page zoom, theme color, page text, reading mode, hidden elements, sign-in detection for fire mode).",
+  "description": "Built-in helper for the Arq browser (page zoom, theme color, page text, reading mode, hidden elements, sign-in detection for fire mode).",
   "browser_specific_settings": {
     "gecko": {
       "id": "ark-helper@vis.dev"

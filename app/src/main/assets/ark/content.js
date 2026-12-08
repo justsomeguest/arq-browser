@@ -114,7 +114,7 @@
     port.postMessage({ type: "text", text: text.slice(0, 200000), headings, links: document.links.length, lang: document.documentElement.lang || "" });
   };
 
-  // Elements Ark draws over the page start from a clean slate, so the page's own CSS can't restyle them.
+  // Elements Arq draws over the page start from a clean slate, so the page's own CSS can't restyle them.
   const make = (tag, styles, text) => {
     const el = document.createElement(tag);
     el.style.setProperty("all", "initial", "important");

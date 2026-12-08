@@ -23,13 +23,13 @@ val signing = Properties().apply {
 val hasSigning = signing.getProperty("new.store") != null
 
 android {
-    namespace = "dev.vis.ark"
+    namespace = "dev.jsg.arq"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "dev.vis.ark"
+        applicationId = "dev.jsg.arq"
         minSdk = 26
         targetSdk = 36
         versionCode = 27

@@ -3,7 +3,7 @@
     python tools/hero/compose.py home.png page.png menu.png settings.png tabs.png
 
 Any argument can be "keep:N" to reuse phone N (0-4) from the current hero.png unchanged.
-Take the screenshots in Ark's OLED black theme with Ark pink, demo-mode status bar at 12:00.
+Take the screenshots in Arq's OLED black theme with Arq pink, demo-mode status bar at 12:00.
 """
 import sys
 from PIL import Image, ImageDraw

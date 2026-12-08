@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BEACONS = os.path.join(HERE, "beacons.jsonl")
 BASE = "http://127.0.0.1:8765/"
 BROWSERS = {
-    "ark": ("dev.vis.ark", "dev.vis.ark/.MainActivity"),
+    "ark": ("dev.jsg.arq", "dev.jsg.arq/.MainActivity"),
     "firefox": ("org.mozilla.firefox", "org.mozilla.firefox/org.mozilla.fenix.IntentReceiverActivity"),
     "chrome": ("com.android.chrome", "com.android.chrome/com.google.android.apps.chrome.IntentDispatcher"),
 }
@@ -119,7 +119,7 @@ if __name__ == "__main__":
     for other, (pkg, _) in BROWSERS.items():
         sh("am", "force-stop", pkg)
     if br == "ark":  # start without the previous run's tabs (root emulator)
-        sh("sh", "-c", "sed -i '/<string name=\"tabs\">/,/<.string>/d' /data/data/dev.vis.ark/shared_prefs/ark.xml; rm -f /data/data/dev.vis.ark/files/tabs.json; rm -rf /data/data/dev.vis.ark/files/session")
+        sh("sh", "-c", "sed -i '/<string name=\"tabs\">/,/<.string>/d' /data/data/dev.jsg.arq/shared_prefs/ark.xml; rm -f /data/data/dev.jsg.arq/files/tabs.json; rm -rf /data/data/dev.jsg.arq/files/session")
     time.sleep(2)
     r = {"label": label, "browser": br, "time": time.strftime("%H:%M:%S")}
     if "coldload" in tests: r["coldload"] = coldload(br, runs)

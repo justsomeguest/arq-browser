@@ -1,4 +1,4 @@
-// Ark helper background page: the parts of the app's work that need extension APIs.
+// Arq helper background page: the parts of the app's work that need extension APIs.
 //  - "which sites have cookies?", used by fire mode to clear everything but fireproofed sites
 //  - hidden elements: per-site CSS registered so it applies before a page draws its first frame
 //  - the stylesheet for reading mode
