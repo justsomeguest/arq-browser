@@ -72,7 +72,10 @@ sealed class Req {
     class Context(val tab: Tab, val el: ContentDelegate.ContextElement) : Req()
     class Confirm(val title: String, val message: String, val confirm: String, val action: () -> Unit, val cancel: (() -> Unit)? = null) : Req()
     /** "Add <add-on>?" with what it will be able to do. */
-    class AddonInstall(val ext: WebExtension, val permissions: List<String>, val origins: List<String>, val r: GeckoResult<WebExtension.PermissionPromptResponse>) : Req()
+    class AddonInstall(
+        val ext: WebExtension, val permissions: List<String>, val origins: List<String>,
+        val r: GeckoResult<WebExtension.PermissionPromptResponse>, val name: String? = null,
+    ) : Req()
     /** Fire mode: "Fireproof these sites so they stay signed in?" */
     class Fireproof(val sites: List<String>) : Req()
 

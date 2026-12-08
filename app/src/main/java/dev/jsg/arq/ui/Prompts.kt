@@ -193,7 +193,7 @@ fun PromptHost() {
             AlertDialog(
                 onDismissRequest = { req.r.complete(org.mozilla.geckoview.WebExtension.PermissionPromptResponse(false, false, false)); done() },
                 icon = { MIcon(Sym.Extension, null) },
-                title = { Text("Add ${req.ext.metaData.name ?: "this add-on"}?") },
+                title = { Text("Add ${req.name ?: Engine.nameOrNull(req.ext) ?: "this add-on"}?") },
                 text = {
                     Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                         if (plain.isEmpty()) Text("It doesn't ask for any special permissions.")

@@ -75,7 +75,7 @@ fun Onboarding(onDone: () -> Unit) {
         Prefs.arkPasswords = false
         Prefs.onboarded = true
         if (xpi != null && name != null) {
-            Engine.install(xpi) { err ->
+            Engine.install(xpi, name) { err ->
                 val cancelled = (err as? WebExtension.InstallException)?.code == WebExtension.InstallException.ErrorCodes.ERROR_USER_CANCELED
                 if (err == null) Browser.host?.snack("$name added")
                 else if (!cancelled) Browser.host?.snack("Couldn't add $name: ${err.message}")

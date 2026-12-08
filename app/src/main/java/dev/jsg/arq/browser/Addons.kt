@@ -9,6 +9,9 @@ import java.net.URLEncoder
 
 /** Firefox add-ons from addons.mozilla.org: search, and plain-language permissions. */
 object Addons {
+    /** AMO's display name for each guid we've seen — used when Gecko hasn't loaded one yet. */
+    val names = mutableMapOf<String, String>()
+
     data class Found(
         val guid: String, val name: String, val summary: String, val icon: String?, val xpi: String,
         val users: Long, val rating: Double, val permissions: List<String>, val page: String,
@@ -29,14 +32,24 @@ object Addons {
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
                 val file = o.optJSONObject("current_version")?.optJSONObject("file") ?: return@mapNotNull null
-                fun text(k: String) = o.opt(k).let { v -> if (v is JSONObject) v.optString(lang).ifBlank { v.optString("en-US").ifBlank { v.keys().asSequence().firstOrNull()?.let { v.optString(it) } ?: "" } } else v?.toString() ?: "" }
+                fun text(k: String): String {
+                    val v = o.opt(k) ?: return ""
+                    if (v === JSONObject.NULL) return ""
+                    val s = if (v is JSONObject) {
+                        v.optString(lang).ifBlank { v.optString("en-US").ifBlank { v.keys().asSequence().firstOrNull()?.let { v.optString(it) } ?: "" } }
+                    } else v.toString()
+                    // JSON nulls stringify to "null" — never show that as an add-on's name or summary.
+                    return s.trim().takeIf { it.isNotEmpty() && !it.equals("null", true) } ?: ""
+                }
                 val perms = file.optJSONArray("permissions")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty() +
                     file.optJSONArray("host_permissions")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
                 Found(
-                    o.optString("guid"), text("name"), text("summary"), o.optString("icon_url").ifBlank { null }, file.optString("url"),
+                    o.optString("guid"), text("name").ifBlank { o.optString("slug") }, text("summary"),
+                    o.optString("icon_url").takeIf { it.isNotBlank() && it != "null" }, file.optString("url"),
                     o.optLong("average_daily_users"), o.optJSONObject("ratings")?.optDouble("average") ?: 0.0, perms.distinct(), o.optString("url"),
                 )
-            }.filter { it.xpi.isNotBlank() }
+            }.filter { it.xpi.isNotBlank() && it.xpi != "null" }
+                .onEach { if (it.guid.isNotBlank()) names[it.guid] = it.name }
         } finally { c.disconnect() }
     }
 

@@ -37,7 +37,8 @@ import dev.jsg.arq.net.Net
 fun BookmarksContent(onDone: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val bookmarks = Prefs.bookmarks
-    Column(Modifier.fillMaxSize()) {
+    // The sheet gives its content an unbounded height, so cap the list the way the other sheets do.
+    Column(Modifier.fillMaxSize().heightIn(max = 640.dp)) {
         Text("Bookmarks", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 16.dp))
         if (bookmarks.isEmpty()) {
             Text("No bookmarks yet. Tap Bookmark in the menu to save a page.", color = cs.onSurfaceVariant)

@@ -91,7 +91,9 @@ object Engine {
             ): GeckoResult<WebExtension.PermissionPromptResponse> {
                 if (extension.id == UBO_ID || extension.id == DARK_ID) return GeckoResult.fromValue(WebExtension.PermissionPromptResponse(true, true, false))
                 val r = GeckoResult<WebExtension.PermissionPromptResponse>()
-                Browser.push(Req.AddonInstall(extension, permissions.toList(), origins.toList(), r))
+                // The name we started the install with, if we had one: Gecko hasn't filled in its
+                // own metadata yet at this point, and the prompt must not say "null" or an id.
+                Browser.push(Req.AddonInstall(extension, permissions.toList(), origins.toList(), r, pendingInstallName ?: nameOrNull(extension)))
                 return r
             }
 
@@ -253,6 +255,39 @@ object Engine {
         }
     }
 
+    // ------------------------------------------- privacy add-ons every install starts with
+
+    /** ClearURLs and Privacy Badger, shipped in the APK like uBlock Origin so first run works offline. */
+    private val DEFAULT_ADDONS = listOf(
+        Triple("{74145f27-f039-47ce-a470-a662b129930a}", "clearurls.xpi", "ClearURLs"),
+        Triple("jid1-MnnxcxisBPnSXQ@jetpack", "privacy_badger.xpi", "Privacy Badger"),
+    )
+    private var defaultsInstalling = false
+
+    /** Installs the bundled privacy add-ons once, on first run (retried on the next start if it failed). */
+    fun ensureDefaults(ctx: Context) {
+        if (Prefs.defaultsInstalled || defaultsInstalling || !isReady) return
+        defaultsInstalling = true
+        val ctrl = runtime.webExtensionController
+        ctrl.list().accept { list ->
+            val have = list?.mapNotNull { it.id }?.toSet().orEmpty()
+            val missing = DEFAULT_ADDONS.filter { (id, _, _) -> id !in have }
+            if (missing.isEmpty()) { defaultsInstalling = false; Prefs.defaultsInstalled = true; refreshExtensions(); return@accept }
+            var left = missing.size
+            var failed = false
+            missing.forEach { (id, asset, name) ->
+                installBundled(asset) { e ->
+                    if (e != null) { Addons.names[id] = name; ctrl.setAllowedInPrivateBrowsing(e, true) } else failed = true
+                    if (--left == 0) {
+                        defaultsInstalling = false
+                        if (!failed) Prefs.defaultsInstalled = true
+                        refreshExtensions()
+                    }
+                }
+            }
+        }
+    }
+
     fun setAdBlock(ctx: Context, on: Boolean) {
         Prefs.adBlock = on
         val ext = adBlocker
@@ -276,9 +311,24 @@ object Engine {
         }
     }
 
-    fun install(url: String, onDone: (Throwable?) -> Unit) {
-        runtime.webExtensionController.install(url).accept({ refreshExtensions(); onDone(null) }, { e -> onDone(e ?: Exception("Install failed")) })
+    fun install(url: String, name: String? = null, onDone: (Throwable?) -> Unit) {
+        pendingInstallName = name
+        runtime.webExtensionController.install(url).accept({
+            pendingInstallName = null; refreshExtensions(); onDone(null)
+        }, { e -> pendingInstallName = null; onDone(e ?: Exception("Install failed")) })
     }
+
+    private var pendingInstallName: String? = null
+
+    /** The extension's display name, or null when neither Gecko nor addons.mozilla.org has one yet. */
+    fun nameOrNull(ext: WebExtension): String? {
+        val own = ext.metaData?.name?.trim()
+        if (!own.isNullOrEmpty() && !own.equals("null", true)) return own
+        return Addons.names[ext.id]
+    }
+
+    /** The extension's display name — never null, blank or the string "null"; falls back to its id. */
+    fun nameOf(ext: WebExtension): String = nameOrNull(ext) ?: ext.id
 
     private fun colorScheme() = when (Prefs.webTheme) {
         1 -> GeckoRuntimeSettings.COLOR_SCHEME_LIGHT

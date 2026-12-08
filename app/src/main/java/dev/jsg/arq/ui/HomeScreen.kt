@@ -63,6 +63,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -505,7 +507,7 @@ private val unusedPadding = PaddingValues(0.dp)
 fun homepageUrl(): String? =
     if (Prefs.homeMode == 2 && Prefs.homeUrl.isNotBlank()) dev.jsg.arq.browser.Search.resolve(Prefs.homeUrl.trim()) else null
 
-/** Blank new tab: just the app logo, which spins and returns to 0° like a balance. Tap anywhere to search. */
+/** Blank new tab: just the app logo, which a flick sets spinning and which then balances back upright. Tap anywhere but the logo to search. */
 @Composable
 fun BlankHome(onSearch: () -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -515,7 +517,12 @@ fun BlankHome(onSearch: () -> Unit) {
             .background(cs.surface)
             .clip(CircleShape)
             .pointerInput(Unit) {
-                detectTapGestures(onTap = { onSearch() })
+                // The logo's own square is reserved for dragging it; a tap there does nothing.
+                val half = 54.dp.toPx()
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                detectTapGestures { p ->
+                    if (abs(p.x - centre.x) > half || abs(p.y - centre.y) > half) onSearch()
+                }
             },
         contentAlignment = Alignment.Center,
     ) {

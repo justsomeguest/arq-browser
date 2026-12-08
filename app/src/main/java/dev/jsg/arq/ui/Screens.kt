@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
@@ -1000,6 +1001,27 @@ fun DownloadsScreen(activity: MainActivity, onBack: () -> Unit) {
 
 // ======================================================================= Add-ons
 
+/** An installed add-on's own icon from its manifest, with the add-on glyph while it loads. */
+@Composable
+private fun ExtIcon(ext: org.mozilla.geckoview.WebExtension, size: androidx.compose.ui.unit.Dp) {
+    val cs = MaterialTheme.colorScheme
+    var bmp by remember(ext.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(ext.id) {
+        val img = ext.metaData?.icon ?: return@LaunchedEffect
+        img.getBitmap(128).accept({ b -> bmp = b }, {})
+    }
+    val shape = Modifier.size(size).clip(RoundedCornerShape(10.dp))
+    val b = bmp
+    if (b != null) {
+        androidx.compose.foundation.Image(
+            b.asImageBitmap(), null, shape,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+    } else Box(shape.background(cs.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+        MIcon(Sym.Extension, null, tint = cs.primary)
+    }
+}
+
 @Composable
 fun ExtensionsScreen(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -1016,7 +1038,7 @@ fun ExtensionsScreen(onBack: () -> Unit) {
     }
     fun install(name: String, xpi: String) {
         busy = name
-        Engine.install(xpi) { err ->
+        Engine.install(xpi, name) { err ->
             busy = null
             val cancelled = (err as? org.mozilla.geckoview.WebExtension.InstallException)?.code == org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes.ERROR_USER_CANCELED
             if (err == null) Browser.host?.snack("$name added") else if (!cancelled) Browser.host?.snack("Couldn't add $name: ${err.message}")
@@ -1027,13 +1049,13 @@ fun ExtensionsScreen(onBack: () -> Unit) {
             if (Engine.extensions.isNotEmpty()) {
                 item { SectionLabel("Installed") }
                 itemsIndexed(Engine.extensions, key = { _, e -> e.id }) { i, e ->
-                    val md = e.metaData
+                    val md = e.metaData ?: return@itemsIndexed
                     Surface(onClick = { details = e }, shape = segmentShape(i, Engine.extensions.size), color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                         Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            MIcon(Sym.Extension, null, tint = cs.primary)
+                            ExtIcon(e, 40.dp)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(md.name ?: e.id, style = MaterialTheme.typography.titleMedium)
+                                Text(Engine.nameOf(e), style = MaterialTheme.typography.titleMedium)
                                 Text("v${md.version}" + if (md.allowedInPrivateBrowsing) " · runs in private tabs" else "", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                             }
                             Switch(checked = md.enabled, onCheckedChange = { on ->
@@ -1091,12 +1113,12 @@ fun ExtensionsScreen(onBack: () -> Unit) {
     }
 
     details?.let { e ->
-        val md = e.metaData
+        val md = e.metaData ?: return@let
         val ctrl = Engine.runtime.webExtensionController
         AlertDialog(
             onDismissRequest = { details = null },
-            icon = { MIcon(Sym.Extension, null) },
-            title = { Text(md.name ?: e.id) },
+            icon = { ExtIcon(e, 40.dp) },
+            title = { Text(Engine.nameOf(e)) },
             text = {
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     md.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -1115,7 +1137,7 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         if (md.optionsPageUrl != null) FilledTonalButton({ Browser.newTab(md.optionsPageUrl); details = null; onBack() }) { Text("Settings") }
                         FilledTonalButton({
-                            ctrl.update(e).accept({ u -> Engine.refreshExtensions(); Browser.host?.snack(if (u == null) "${md.name} is up to date" else "${md.name} updated") }, { Browser.host?.snack("Couldn't check for updates") })
+                            ctrl.update(e).accept({ u -> Engine.refreshExtensions(); Browser.host?.snack(if (u == null) "${Engine.nameOf(e)} is up to date" else "${Engine.nameOf(e)} updated") }, { Browser.host?.snack("Couldn't check for updates") })
                             details = null
                         }) { Text("Update") }
                     }

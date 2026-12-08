@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity(), Host {
         Browser.host = this
         Browser.init(this)
         Engine.ensureAdBlocker(this)
+        Engine.ensureDefaults(this)
         if (Prefs.darkenSites) window.decorView.postDelayed({ Engine.applyDarkReader() }, 1_500)
         if (Prefs.appLock) locked = true
         applyRecentsPrivacy()

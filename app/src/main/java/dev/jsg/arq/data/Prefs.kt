@@ -68,7 +68,9 @@ object Prefs {
     var webTheme by Pref("webTheme", 2)            // 0 follow app, 1 light, 2 dark
     var darkOwned by Pref("darkOwned", false)      // the installed Dark Reader is the one Arq bundled (so Arq may switch it off)
     var darkenSites by Pref("darkenSites", true)   // Dark Reader on sites without a dark mode, while websites are shown dark
-    var accent by Pref("accent", 0)                // 0: Arq's own colours (or the wallpaper's with dynamicColor); else an ARGB seed
+    // 0: Arq's own colours (or the wallpaper's with dynamicColor); else an ARGB seed.
+    // Blue by default — the first preset in Settings › Appearance › Colour.
+    var accent by Pref("accent", 0xFF3F6FD8.toInt())
     var roundness by Pref("roundness", 1f)         // corner roundness, 0.4..1.6
 
     // Search
@@ -129,6 +131,10 @@ object Prefs {
 
     // First run
     var onboarded by Pref("onboarded", false) // the welcome + password manager choice has been shown
+
+    // ClearURLs and Privacy Badger are in every install; set once they're both actually installed
+    // (so a failed first run retries next start, and add-ons the user removes stay removed).
+    var defaultsInstalled by Pref("defaultsInstalled", false)
 
     // Tabs
     var sleepAfter by Pref("sleepAfter", 1)        // put idle tabs to sleep after: 0 five minutes, 1 half an hour, 2 two hours, 3 never
@@ -224,7 +230,26 @@ object Prefs {
 
     fun removePin(pin: Pin) { pins.remove(pin); savePins() }
 
-    private fun sameUrl(a: String, b: String) = a.trimEnd('/') == b.trimEnd('/')
+    private fun sameUrl(a: String, b: String) = normalizeUrl(a) == normalizeUrl(b)
+
+    /**
+     * The same page under the forms a URL usually arrives in: scheme and host lower-cased, a leading
+     * "www." dropped, default ports and the trailing slash gone, fragment ignored. So
+     * "HTTPS://Example.com" and "http://example.com/" bookmark as one entry, not three.
+     */
+    private fun normalizeUrl(u: String): String {
+        val s = u.trim()
+        val uri = runCatching { android.net.Uri.parse(s) }.getOrNull() ?: return s.trimEnd('/')
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        val host = uri.host?.lowercase()?.removePrefix("www.").orEmpty()
+        if (host.isEmpty()) return s.trimEnd('/')
+        val port = when {
+            uri.port == -1 || (uri.port == 80 && scheme == "http") || (uri.port == 443 && scheme == "https") -> ""
+            else -> ":${uri.port}"
+        }
+        val path = uri.path.orEmpty().trimEnd('/').ifEmpty { "/" }
+        return "$scheme://$host$port$path" + (uri.query?.let { "?$it" } ?: "")
+    }
 
     // Fire mode: sites that keep their cookies and logins, sites never to ask about, and every site
     // that may have stored something since the last burn.

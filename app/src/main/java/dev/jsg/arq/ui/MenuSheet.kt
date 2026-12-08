@@ -140,7 +140,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                     }
                 },
             ),
-            selected = { it == 0 && pinned }, height = 84.dp, iconSize = 26.dp,
+            selected = { (it == 0 && pinned) || (it == 4 && bookmarked) }, height = 84.dp, iconSize = 26.dp,
         )
 
         Spacer(Modifier.height(6.dp))

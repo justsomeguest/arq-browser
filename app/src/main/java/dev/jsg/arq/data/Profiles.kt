@@ -21,7 +21,8 @@ object Profiles {
         loaded = true
         val arr = runCatching { JSONArray(Prefs.getString("profiles") ?: "[]") }.getOrDefault(JSONArray())
         for (i in 0 until arr.length()) arr.getJSONObject(i).run { list += Profile(getInt("id"), optString("name"), optInt("color")) }
-        if (list.none { it.id == 0 }) list.add(0, Profile(0, "Personal", 0xFF8E3F63.toInt()))
+        // Personal starts on the same blue as the default accent colour.
+        if (list.none { it.id == 0 }) list.add(0, Profile(0, "Personal", 0xFF3F6FD8.toInt()))
         if (list.none { it.id == Prefs.profile }) Prefs.profile = 0
     }
 
