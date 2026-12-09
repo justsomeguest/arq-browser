@@ -342,9 +342,25 @@ object Prefs {
         sp.edit { putString("bookmarks", arr.toString()) }
     }
 
+    // Schemes the URL field accepts verbatim; everything else gets https:// pasted in front.
+    private val KNOWN_SCHEMES = listOf(
+        "about:", "data:", "javascript:", "mailto:", "file:", "content:", "blob:", "view-source:",
+        "moz-extension:", "chrome-extension:", "resource:", "intent:", "chrome:",
+    )
+
+    /** "example.com" → "https://example.com"; anything already carrying a scheme is left alone. */
+    fun fixUrlInput(raw: String): String {
+        val u = raw.trim()
+        if (u.isEmpty() || u.contains("://")) return u
+        val lower = u.lowercase()
+        if (KNOWN_SCHEMES.any { lower.startsWith(it) }) return u
+        return "https://$u"
+    }
+
     fun addBookmark(url: String, title: String, folder: String = "") {
-        if (bookmarks.any { sameUrl(it.url, url) }) return
-        bookmarks.add(0, Bookmark(url, title, folder))
+        val u = fixUrlInput(url)
+        if (bookmarks.any { sameUrl(it.url, u) }) return
+        bookmarks.add(0, Bookmark(u, title, folder))
         saveBookmarks()
     }
 
@@ -379,8 +395,7 @@ object Prefs {
         sp.edit { putString("bookmarkFolders", arr.toString()) }
     }
 
-    /** Adds a new folder; false if the name is blank or already taken. */
-    fun addFolder(name: String): Boolean {
+    /** Adds a new folder; false if the name is blank or already taken. */    fun addFolder(name: String): Boolean {
         val n = name.trim()
         if (n.isEmpty() || folders.any { it.equals(n, true) }) return false
         folders += n; saveFolders(); return true
@@ -411,7 +426,7 @@ object Prefs {
     fun updateBookmark(url: String, title: String, newUrl: String, folder: String) {
         val i = bookmarks.indexOfFirst { sameUrl(it.url, url) }
         if (i < 0) return
-        val u = newUrl.trim().ifBlank { url }
+        val u = fixUrlInput(newUrl).ifBlank { url }
         val clash = bookmarks.withIndex().any { (j, b) -> j != i && sameUrl(b.url, u) }
         bookmarks[i] = Bookmark(if (clash) url else u, title.trim().ifBlank { u }, folder)
         saveBookmarks()

@@ -119,7 +119,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
 
         Spacer(Modifier.height(14.dp))
 
-        // ---- Connected tiles: Pin, Find, Share, Site Settings, Bookmark
+        // ---- Connected tiles: Pin, Bookmark, Find, Share, Site Settings
         val pinned = tab != null && Prefs.isPinned(tab.url)
         val bookmarked = tab != null && Prefs.isBookmarked(tab.url)
         ConnectedRow(
@@ -130,17 +130,17 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                         Browser.host?.snack(if (now) "Pinned ${t.host}" else "Unpinned ${t.host}")
                     }
                 },
-                Triple(Sym.FindInPage, "Find") { onAction(MenuAction.Find) },
-                Triple(Sym.Share, "Share") { tab?.let { Browser.host?.share(it.title, it.url) } },
-                Triple(Sym.Settings, "Site Settings") { onAction(MenuAction.SiteSettings) },
                 Triple(if (bookmarked) Sym.Bookmark else "!" + Sym.Bookmark, if (bookmarked) "Remove Bookmark" else "Bookmark") {
                     tab?.let { t ->
                         val now = Prefs.toggleBookmark(t.url, t.displayTitle)
                         Browser.host?.snack(if (now) "Bookmarked ${t.title}" else "Removed bookmark")
                     }
                 },
+                Triple(Sym.FindInPage, "Find") { onAction(MenuAction.Find) },
+                Triple(Sym.Share, "Share") { tab?.let { Browser.host?.share(it.title, it.url) } },
+                Triple(Sym.Settings, "Site Settings") { onAction(MenuAction.SiteSettings) },
             ),
-            selected = { (it == 0 && pinned) || (it == 4 && bookmarked) }, height = 84.dp, iconSize = 26.dp,
+            selected = { (it == 0 && pinned) || (it == 1 && bookmarked) }, height = 84.dp, iconSize = 26.dp,
         )
 
         Spacer(Modifier.height(6.dp))

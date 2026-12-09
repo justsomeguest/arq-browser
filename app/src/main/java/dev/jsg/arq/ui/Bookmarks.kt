@@ -5,6 +5,7 @@ package dev.jsg.arq.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -54,6 +56,7 @@ fun BookmarksContent(onDone: () -> Unit) {
     val folders = Prefs.folders
     var folder by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Bookmark?>(null) }
+    var creating by remember { mutableStateOf(false) }
     // null = closed, "" = new folder, otherwise the folder being renamed.
     var folderDialog by remember { mutableStateOf<String?>(null) }
 
@@ -70,7 +73,21 @@ fun BookmarksContent(onDone: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { folderDialog = "" }) { MIcon(Sym.Add, "New folder") }
+            IconButton(onClick = { creating = true }) { MIcon(Sym.Add, "New bookmark") }
+            IconButton(onClick = { folderDialog = "" }) {
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                    MIcon(Sym.Folder, null, Modifier.size(26.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = cs.primary,
+                        modifier = Modifier.size(16.dp).align(Alignment.TopEnd),
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            MIcon(Sym.Add, null, Modifier.size(12.dp), tint = cs.onPrimary)
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
 
@@ -139,7 +156,10 @@ fun BookmarksContent(onDone: () -> Unit) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(url, { url = it }, label = { Text("URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        url, { url = it }, label = { Text("URL") }, singleLine = true,
+                        placeholder = { Text("example.com — https:// is added for you") }, modifier = Modifier.fillMaxWidth(),
+                    )
                     Text("Folder", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         FilterChip(sel.isEmpty(), { sel = "" }, label = { Text("None") })
@@ -151,6 +171,32 @@ fun BookmarksContent(onDone: () -> Unit) {
                 TextButton(onClick = { Prefs.updateBookmark(bm.url, name, url, sel); editing = null }) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (creating) {
+        var name by remember { mutableStateOf("") }
+        var url by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { creating = false },
+            title = { Text("New bookmark") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        url, { url = it }, label = { Text("URL") }, singleLine = true,
+                        placeholder = { Text("example.com") }, modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val u = Prefs.fixUrlInput(url)
+                    if (u.isNotBlank()) Prefs.addBookmark(u, name.ifBlank { u }, folder)
+                    creating = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancel") } },
         )
     }
 
