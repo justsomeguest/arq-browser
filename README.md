@@ -3,7 +3,7 @@
 <img src="docs/icon.svg" width="112" alt="Arq browser icon" />
 
 # Arq: a fast, private Android browser with the Arc layout
-
+ 
 **An Arc Search–style web browser for Android, built on Firefox's GeckoView engine, in Material 3 Expressive.**
 Built-in ad blocker, Firefox add-ons, spaces, profiles and installable web apps. No ads, no tracking, no account.
 
