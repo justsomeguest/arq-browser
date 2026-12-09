@@ -1,31 +1,31 @@
 <div align="center">
 
-<img src="docs/icon.svg" width="112" alt="Ark browser icon" />
+<img src="docs/icon.svg" width="112" alt="Arq browser icon" />
 
-# Ark: a fast, private Android browser with the Arc layout
+# Arq: a fast, private Android browser with the Arc layout
 
 **An Arc Search–style web browser for Android, built on Firefox's GeckoView engine, in Material 3 Expressive.**
-Built-in ad blocker, Firefox add-ons, AI summaries, spaces, profiles and installable web apps. No ads, no tracking, no account.
+Built-in ad blocker, Firefox add-ons, spaces, profiles and installable web apps. No ads, no tracking, no account.
 
-<a href="https://github.com/visiuun/ark-browser/releases/latest/download/Ark.apk">
-  <img src="https://img.shields.io/badge/Download-APK-white?style=for-the-badge&logo=android&logoColor=black&labelColor=white&color=black" alt="Download the Ark browser APK for Android">
+<a href="https://github.com/JustSomeGuest/Arq-Browser/releases/latest/download/Arq.apk">
+  <img src="https://img.shields.io/badge/Download-APK-white?style=for-the-badge&logo=android&logoColor=black&labelColor=white&color=black" alt="Download the Arq browser APK for Android">
 </a>
 
 <br><br>
 
-<img src="https://img.shields.io/github/v/release/visiuun/ark-browser?style=flat-square&color=8E3F63&label=release" alt="Latest release">
+<img src="https://img.shields.io/github/v/release/JustSomeGuest/Arq-Browser?style=flat-square&color=8E3F63&label=release" alt="Latest release">
 <img src="https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
 <img src="https://img.shields.io/badge/engine-GeckoView%20(Firefox)-ff7139?style=flat-square&logo=firefox&logoColor=white" alt="GeckoView (Firefox engine)">
-<img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%20%2B%20credit-black?style=flat-square" alt="PolyForm Noncommercial 1.0.0 + Ark terms">
+<img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%20%2B%20credit-black?style=flat-square" alt="PolyForm Noncommercial 1.0.0 + Arq terms">
 <img src="https://img.shields.io/badge/written%20in-Kotlin%20%2B%20Compose-black?style=flat-square" alt="Kotlin + Jetpack Compose">
 
 </div>
 
 <br>
 
-<img src="docs/screenshots/hero.png" alt="Ark browser for Android in OLED black: home screen with weather and pins, a web page, the Arc-style menu, settings with profiles and accent colours, and the card tab switcher" width="100%" />
+<img src="docs/screenshots/hero.png" alt="Arq browser for Android in OLED black: home screen with weather and pins, a web page, the Arc-style menu, settings with profiles and accent colours, and the card tab switcher" width="100%" />
 
-**Contents:** [At a glance](#at-a-glance) · [Features](#features) · [The layout](#the-layout) · [Everything works](#everything-works) · [AI](#ai-summaries-and-browse-for-me) · [Spaces and profiles](#spaces-and-profiles) · [Web apps](#installable-web-apps) · [Privacy](#privacy) · [FAQ](#faq) · [Build](#build) · [License](#license)
+**Contents:** [At a glance](#at-a-glance) · [Features](#features) · [The layout](#the-layout) · [Everything works](#everything-works) · [Spaces and profiles](#spaces-and-profiles) · [Web apps](#installable-web-apps) · [Privacy](#privacy) · [FAQ](#faq) · [Build](#build) · [License](#license)
 
 ## At a glance
 
@@ -34,12 +34,12 @@ Problem    Arc Search on Android has the nicest layout of any mobile browser, an
            It supports almost nothing: no location, no file uploads, no extensions, no downloads
            worth the name. The one browser that feels right doesn't actually work.
 
-Ark        The same layout, rebuilt on Mozilla's GeckoView, the real Firefox engine. The menu,
+Arq        The same layout, rebuilt on Mozilla's GeckoView, the real Firefox engine. The menu,
            the tab bar and the new-tab sheet match Arc's shape and gestures, but location, camera,
            microphone, downloads, notifications, file pickers, web apps and Firefox add-ons all
            work. Material 3 Expressive throughout, with a true-black OLED mode.
 
-Setup      Install Ark.apk and open it. Optionally set it as your default browser from Settings.
+Setup      Install Arq.apk and open it. Optionally set it as your default browser from Settings.
            That's it: no account, no setup, no Google Play Services.
 ```
 
@@ -50,8 +50,7 @@ Setup      Install Ark.apk and open it. Optionally set it as your default browse
 | **Arc-style layout** | Three-button bottom bar, swipe between tabs, card tab switcher, full-screen search |
 | **Firefox engine** | GeckoView, the engine inside Firefox for Android, kept up to date |
 | **Ad blocker** | uBlock Origin built in and on from the first launch |
-| **Firefox add-ons** | Search addons.mozilla.org inside Ark and see what an add-on can do before adding it |
-| **AI, your choice** | Summaries and *Browse for me* answers with sources; free by default, or your own OpenAI, Gemini, Claude or OpenRouter key |
+| **Firefox add-ons** | Search addons.mozilla.org inside Arq and see what an add-on can do before adding it |
 | **Spaces** | Up to five named, coloured groups of tabs, each with its own pins |
 | **Profiles** | Separate tabs, history, cookies and sign-ins for work, home, school… |
 | **Web apps** | Install sites as apps with their own icon and window |
@@ -66,21 +65,21 @@ Setup      Install Ark.apk and open it. Optionally set it as your default browse
 The chrome is deliberately identical to Arc Search: a three-button bottom bar (tabs · new tab · menu), the same rounded menu sheet that slides up with a URL pill and a row of big action tiles, and the same full-screen new-tab search with pinned sites. The difference is underneath: it's a full browser.
 
 - **Bottom bar**: tap for tabs, new tab and the menu. Swipe up for the menu, swipe left/right to flick between tabs, long-press for a private tab. Optionally slides out of the way while you scroll down a page and comes back when you scroll up (Settings › Appearance).
-- **Menu sheet**: Summarize · Pin · Find · Share across the top, then Translate, Zoom, Desktop Site and Site Settings. Scroll down (or tap **More**) for History, Downloads, Add-ons, Settings, Private, Install (or Home screen), PDF, Print, Reader, Hide, Duplicate and Reopen. Hold the reload button to reload without the cache; hold the link button to copy the address without its tracking tags.
+- **Menu sheet**: Pin · Bookmark · Find · Share · Site Settings across the top, then Translate, Zoom, Desktop Site. Scroll down (or tap **More**) for History, Downloads, Add-ons, Settings, Private, Install (or Home screen), PDF, Print, Reader, Hide, Duplicate and Reopen. Hold the reload button to reload without the cache; hold the link button to copy the address without its tracking tags.
 - **Tab switcher**: a swipeable card deck with page previews, plus a grid view, a search across open tabs, your spaces along the top, a button that reopens the tab you just closed, and a separate private space.
-- **One field**: type an address or a few words. Ark finishes addresses from your own history as you type, and offers open tabs, history, suggestions and *Browse for me* underneath.
+- **One field**: type an address or a few words. Arq finishes addresses from your own history as you type, and offers open tabs, history and suggestions underneath.
 
 ## Everything works
 
-Because Ark runs on GeckoView, the things Arc can't do are just... there:
+Because Arq runs on GeckoView, the things Arc can't do are just... there:
 
 | | |
 |---|---|
 | **Location** | Real GPS and network location, with a proper Android permission prompt |
 | **Camera & mic** | `getUserMedia` for calls, QR scanners and voice |
-| **Downloads** | Progress notifications, saved to your Downloads folder; pause, resume and retry, even after Android closes Ark |
+| **Downloads** | Progress notifications, saved to your Downloads folder; pause, resume and retry, even after Android closes Arq |
 | **File uploads** | File picker and direct camera capture for `<input type=file>` |
-| **Firefox add-ons** | Search addons.mozilla.org in Ark, see each add-on's permissions in plain words before adding it, update it, and choose whether it runs in private tabs |
+| **Firefox add-ons** | Search addons.mozilla.org in Arq, see each add-on's permissions in plain words before adding it, update it, and choose whether it runs in private tabs |
 | **Web apps** | Install any site with a web app manifest as an app with its own icon, window and splash screen |
 | **Notifications** | Web push and the Web Notifications API as real Android notifications |
 | **The rest** | WebAuthn/passkeys, password manager and autofill, fullscreen video, picture-in-picture, print, share |
@@ -89,14 +88,6 @@ Because Ark runs on GeckoView, the things Arc can't do are just... there:
 
 [uBlock Origin](https://github.com/gorhill/uBlock) ships inside the app and turns itself on the first time you launch. It blocks ads, trackers, malware domains and annoyances out of the box, works in private tabs, and keeps its filter lists up to date. Turn it off or open its dashboard from **Settings › Ad blocker**.
 
-## AI summaries and Browse for me
-
-- **Summarize**: a real AI summary of any article, with a one-line TL;DR, the key points with the names, numbers and dates that matter, and topics. Prefer to keep everything local? Turn AI off and Ark picks the key sentences on your device instead.
-- **Browse for me**: type a question and tap *Browse for me* (or the **Browse** button beside a suggestion). Ark searches DuckDuckGo, reads the top pages, and writes one short answer with numbered, tappable sources. You see each page being read, and can cancel or retry.
-- **Your provider, or none**: free [Pollinations](https://pollinations.ai) by default (open source, no account, no key). Or pick OpenAI, Google Gemini, Claude (Anthropic), OpenRouter or any OpenAI-compatible server in **Settings › AI** and paste your key; it stays on your phone, encrypted with the Android Keystore.
-
-AI only runs when you tap it, and never in private tabs.
-
 ## Spaces and profiles
 
 - **Spaces**: up to five named, coloured groups of tabs (Work, Shopping, a trip…), with an optional emoji from your phone's own keyboard. Pick one at the top of the tab switcher; new tabs and pins go into it, and **All** shows everything. Tap a tab's space badge to move it. Spaces stay on your phone and never apply to private tabs.
@@ -104,11 +95,11 @@ AI only runs when you tap it, and never in private tabs.
 
 ## Installable web apps
 
-When a site has a web app manifest, the menu offers **Install** instead of the plain home-screen shortcut. The app gets its own launcher icon, its own window and entry in Recents, the site's colours and a splash screen while it starts, and its own back history. Links that leave the app open in Ark, and an **Open in Ark** button is always one tap away. Web apps that accept shared text appear in Android's share sheet. Manage them in **Settings › Installed web apps**.
+When a site has a web app manifest, the menu offers **Install** instead of the plain home-screen shortcut. The app gets its own launcher icon, its own window and entry in Recents, the site's colours and a splash screen while it starts, and its own back history. Links that leave the app open in Arq, and an **Open in Arq** button is always one tap away. Web apps that accept shared text appear in Android's share sheet. Manage them in **Settings › Installed web apps**.
 
 ## Reader tools
 
-- **Reading mode**: the article alone, in Ark's own colours, with the text size you like. Menu › More › Reader; Back or the × leaves it.
+- **Reading mode**: the article alone, in Arq's own colours, with the text size you like. Menu › More › Reader; Back or the × leaves it.
 - **Listen**: in reading mode, tap **Listen** to have the article read aloud with your phone's own text-to-speech voice. Lock-screen, notification, headset and watch controls work; it pauses for calls and other audio and stops when you leave the page.
 - **Hide anything, for good**: Menu › More › Hide, tap a cookie banner, a newsletter box or a rail of "related" links, check the outline (Wider selects more), then Hide. It stays hidden on that site on every later visit, before the page draws. Site Settings shows what is hidden and brings it back.
 - **Reopen and duplicate**: a closed tab comes back with its back/forward history, from the Undo note, the tab switcher, Menu › More › Reopen, or the Recently closed list in History. Duplicate opens a second tab on the same page with the same history.
@@ -126,35 +117,35 @@ The new-tab screen is a small dashboard built only from free, open, key-less API
 
 No account, no API key, no tracking. Place names use [OpenStreetMap Nominatim](https://nominatim.org); search suggestions come from DuckDuckGo and are never sent in private tabs.
 
-Prefer Arc's empty new tab? **Settings › Home › Homepage** switches between this dashboard, **Blank** (just the Ark logo, which you can grab, throw and spin, with haptics, like Arc's. Once it's loose, shake your phone to rattle it around; double-tap it to pin it back) or **any page** you like.
+Prefer a blank new tab? **Settings › Home › Homepage** switches between this dashboard, **Blank** (just the Arq logo, which you can grab, throw and spin, with haptics, like Arc's. Once it's loose, shake your phone to rattle it around; double-tap it to pin it back) or **any page** you like.
 
-Two home-screen **widgets** come with Ark: a search bar (with a private-tab button) and a grid of your pinned sites.
+Two home-screen **widgets** come with Arq: a search bar (with a private-tab button) and a grid of your pinned sites.
 
 ## Make it yours
 
 Built on Google's Material 3 Expressive: connected button groups, spring motion, expressive shapes, wavy progress. In **Settings › Appearance**:
 
-- **Colour**: your wallpaper's colours (Material You, Android 12+), Ark pink, a preset, or any hue from a slider.
+- **Colour**: your wallpaper's colours (Material You, Android 12+), Arq blue, a preset, or any hue from a slider.
 - **Corners**: from crisp to extra round; cards, sheets, settings and tab cards all follow.
 - **Theme**: system, light, dark, and a dedicated **OLED true-black** mode.
 - **Darken every site**: with websites shown dark, sites that have no dark mode of their own are darkened too, by a built-in [Dark Reader](https://darkreader.org).
 
 ## Fast and light
 
-Ark is built to stay out of the way of the engine.
+Arq is built to stay out of the way of the engine.
 
 - **Tabs that cost nothing until you open them.** A restored tab is a title and an address. Its page is created when you switch to it.
-- **Sleeping tabs.** A tab you haven't looked at for a while (30 minutes by default, your choice in Settings › Tabs & speed) goes to sleep: its page is closed, its history, scroll position and form text are kept, and it comes back when you open it. Tabs playing audio or video, on a call, private tabs, and sites you mark **Keep awake** in Site Settings never sleep. When the phone runs short of memory, everything that can sleep does, which keeps Android from killing Ark instead.
-- **Quiet in the background.** When Ark leaves the screen, the page in front stops drawing and running timers unless it is playing something.
-- **Connections opened ahead.** While you type, Ark opens the connection to your search engine, and to a site whose address it recognises, so the page starts loading the moment you press Go. Never in private tabs, and you can turn it off.
+- **Sleeping tabs.** A tab you haven't looked at for a while (30 minutes by default, your choice in Settings › Tabs & speed) goes to sleep: its page is closed, its history, scroll position and form text are kept, and it comes back when you open it. Tabs playing audio or video, on a call, private tabs, and sites you mark **Keep awake** in Site Settings never sleep. When the phone runs short of memory, everything that can sleep does, which keeps Android from killing Arq instead.
+- **Quiet in the background.** When Arq leaves the screen, the page in front stops drawing and running timers unless it is playing something.
+- **Connections opened ahead.** While you type, Arq opens the connection to your search engine, and to a site whose address it recognises, so the page starts loading the moment you press Go. Never in private tabs, and you can turn it off.
 - **HTTP/3 and TLS early data (0-RTT)** for sites that support them: fewer round trips per page.
 - **Nothing rewritten that hasn't changed.** Each tab's state is its own small file, written off the main thread, only when that tab changes. Icons and the home screen's cards are kept on disk, so they are there on the next launch instead of being fetched again.
-- **A startup profile** ships in the APK, so Android compiles Ark's own code ahead of time instead of while the first screen is drawing.
+- **A startup profile** ships in the APK, so Android compiles Arq's own code ahead of time instead of while the first screen is drawing.
 - Optionally **close tabs you haven't used** for a day, a week or a month. They go to Recently closed, not into thin air.
 
 ## Updates
 
-Ark checks GitHub releases once a day. When a new version is out you get a notification (if you allow it) and an **Update available** card on the home screen and in Settings. Tap **Update now**: it downloads the APK built for your phone's CPU, checks that it is signed with Ark's own key, and hands it to Android's installer. Your tabs, pins and settings stay. Turn this off under **Settings › Updates**.
+Arq checks GitHub releases once a day. When a new version is out you get a notification (if you allow it) and an **Update available** card on the home screen and in Settings. Tap **Update now**: it downloads the APK built for your phone's CPU, checks that it is signed with Arq's own key, and hands it to Android's installer. Your tabs, pins and settings stay. Turn this off under **Settings › Updates**.
 
 ## Encrypted backup
 
@@ -162,53 +153,49 @@ Ark checks GitHub releases once a day. When a new version is out you get a notif
 
 ## Forget everything, lock everything
 
-- **Forget everything when closed** (Settings › Forget & lock): like DuckDuckGo, every start is a blank slate. Close Ark and it erases your tabs, history, cookies, site data, caches and permissions, so it's private browsing all the time. Ark warns you before turning it on and lets you keep the sites you're signed in to.
-- **Fireproofing**: right after you sign in to a site, Ark asks whether to fireproof it: **Fireproof**, **Not now** or **Don't ask again**. Fireproofed sites keep their cookies and stay signed in; everything else goes. Manage them in Settings or from a site's info sheet.
-- **App lock**: open Ark with your fingerprint, face or screen lock. Ark locks when you leave it, and on Android 13+ its preview in Recents is hidden.
+- **Forget everything when closed** (Settings › Forget & lock): like DuckDuckGo, every start is a blank slate. Close Arq and it erases your tabs, history, cookies, site data, caches and permissions, so it's private browsing all the time. Arq warns you before turning it on and lets you keep the sites you're signed in to.
+- **Fireproofing**: right after you sign in to a site, Arq asks whether to fireproof it: **Fireproof**, **Not now** or **Don't ask again**. Fireproofed sites keep their cookies and stay signed in; everything else goes. Manage them in Settings or from a site's info sheet.
+- **App lock**: open Arq with your fingerprint, face or screen lock. Arq locks when you leave it, and on Android 13+ its preview in Recents is hidden.
 
 ## Privacy
 
 - No analytics, no telemetry, no account, no Google Play Services.
-- Once a day Ark asks GitHub whether a newer release exists (it sends only the app version). You can turn this off.
+- Once a day Arq asks GitHub whether a newer release exists (it sends only the app version). You can turn this off.
 - Enhanced Tracking Protection, HTTPS-only mode, Global Privacy Control and optional encrypted DNS (DNS over HTTPS: Cloudflare, Quad9, Mullvad, AdGuard, NextDNS or any resolver URL you enter) are all built in.
-- Private tabs keep no history, cookies or cache, and never use AI or search suggestions.
-- AI features only send a page's text when you tap Summarize or Browse for me, to the provider you chose.
-- Websites see Firefox's normal user agent with `Ark/<version>` added at the end (like Edge adds `Edg/`). Turn it off in **Settings › Advanced** if a site misbehaves.
+- Private tabs keep no history, cookies or cache, and never use search suggestions.
+- Websites see Firefox's normal user agent with `Arq/<version>` added at the end (like Edge adds `Edg/`). Turn it off in **Settings › Advanced** if a site misbehaves.
 
 ## FAQ
 
-**Is Ark an Arc browser for Android?**
-Ark is not made by The Browser Company. It reproduces the Arc Search layout on Android, on Firefox's engine, so everything Arc Search couldn't do works.
+**Is Arq an Arc browser for Android?**
+Arq is not made by The Browser Company. It reproduces the Arc Search layout on Android, on Firefox's engine, so everything Arc Search couldn't do works.
 
-**Is Ark based on Firefox or Chromium?**
-Firefox. Ark uses Mozilla's GeckoView, the same engine as Firefox for Android, so Firefox add-ons like uBlock Origin, Dark Reader and Bitwarden install from addons.mozilla.org.
+**Is Arq based on Firefox or Chromium?**
+Firefox. Arq uses Mozilla's GeckoView, the same engine as Firefox for Android, so Firefox add-ons like uBlock Origin, Dark Reader and Bitwarden install from addons.mozilla.org.
 
-**Does Ark block ads?**
+**Does Arq block ads?**
 Yes. uBlock Origin is built in and on from the first launch, including in private tabs.
 
-**Does Ark need Google Play Services or an account?**
+**Does Arq need Google Play Services or an account?**
 No. Install the APK and browse. Nothing to sign in to.
 
-**Can I use my own AI key?**
-Yes: OpenAI, Google Gemini, Claude, OpenRouter or any OpenAI-compatible server. Or keep the free default, or turn AI off entirely.
-
-**How do I update Ark?**
-Ark updates itself from GitHub releases (Settings › Updates), checking that each update is signed with Ark's key.
+**How do I update Arq?**
+Arq updates itself from GitHub releases (Settings › Updates), checking that each update is signed with Arq's key.
 
 ## Compatibility
 
-Android 8.0 (API 26) and up. The `Ark.apk` release targets **arm64** (every modern phone); an **x86_64** build (`Ark-x86_64.apk`) is provided for emulators.
+Android 8.0 (API 26) and up. The `Arq.apk` release targets **arm64** (every modern phone); an **x86_64** build is provided for emulators.
 
 ## Build
 
 ```bash
-git clone https://github.com/visiuun/ark-browser
-cd ark-browser
+git clone https://github.com/JustSomeGuest/Arq-Browser
+cd Arq-Browser
 ./gradlew assembleArm64Release
 # APK in app/build/outputs/apk/arm64/release/
 ```
 
-Requires JDK 17 and the Android SDK (compileSdk 37). Release signing is read from `~/.ark-signing/signing.properties` (or the file named by `ARK_SIGNING`); without it, release builds come out unsigned and debug builds use the normal Android debug key.
+Requires JDK 17 and the Android SDK (compileSdk 37). Release signing is read from `~/.arq-signing/signing.properties` (or the file named by `ARQ_SIGNING`); without it, release builds come out unsigned and debug builds use the normal Android debug key.
 
 ## Credits
 
@@ -216,15 +203,15 @@ Requires JDK 17 and the Android SDK (compileSdk 37). Release signing is read fro
 - [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill: bundled ad blocker (GPL 3.0)
 - [Dark Reader](https://github.com/darkreader/darkreader): bundled website darkening (MIT)
 - [Material Symbols](https://fonts.google.com/icons): icons (Apache 2.0)
-- Data: Open-Meteo, OpenStreetMap, Wikipedia, Hacker News, DuckDuckGo, addons.mozilla.org; free AI by Pollinations
+- Data: Open-Meteo, OpenStreetMap, Wikipedia, Hacker News, DuckDuckGo, addons.mozilla.org
 
 ## License
 
-Ark is **free for noncommercial use, and credit is mandatory**: [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) plus the Ark Additional Terms, both in [LICENSE](LICENSE).
+Arq is **free for noncommercial use, and credit is mandatory**: [PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0) plus the Arq Additional Terms, both in [LICENSE](LICENSE).
 
-- **You can** use Ark as your browser (at home or at work), read and modify the code, share it for free, and fork it under your own name. Schools, charities, research and reviews are all fine.
-- **You must** credit "Based on Ark by visiuun" with a link to this repo, both inside your app and wherever you offer it, and keep the license with every copy.
-- **You can't**, without written permission: sell it, add ads or paid placements, monetize user data, ship it in a for-profit product, or pass a fork off as Ark.
+- **You can** use Arq as your browser (at home or at work), read and modify the code, share it for free, and fork it under your own name. Schools, charities, research and reviews are all fine.
+- **You must** credit "Based on Ark Browser by visiuun" with a link to this repo, both inside your app and wherever you offer it, and keep the license with every copy.
+- **You can't**, without written permission: sell it, add ads or paid placements, monetize user data, ship it in a for-profit product, or pass a fork off as Arq.
 
 Releases before 1.5.0 were published under CC BY-NC 4.0. Bundled components (GeckoView, uBlock Origin, Dark Reader, Material Symbols) keep their own licenses, listed in [LICENSE](LICENSE).
 
