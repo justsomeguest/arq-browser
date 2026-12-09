@@ -85,11 +85,15 @@ object Engine {
         applyWebPrefs(force = false)
         val ctrl = runtime.webExtensionController
         ctrl.promptDelegate = object : WebExtensionController.PromptDelegate {
-            // Arq's own bundled add-ons install straight away; anything else first shows what it will be able to do.
+            // Add-ons Arq ships in the APK (uBlock Origin, Dark Reader, ClearURLs, Privacy Badger,
+            // Bitwarden) are part of Arq's own setup and install straight away; anything the user adds
+            // from search first shows what it will be able to do.
             override fun onInstallPromptRequest(
                 extension: WebExtension, permissions: Array<out String>, origins: Array<out String>, dataCollectionPermissions: Array<out String>,
             ): GeckoResult<WebExtension.PermissionPromptResponse> {
-                if (extension.id == UBO_ID || extension.id == DARK_ID) return GeckoResult.fromValue(WebExtension.PermissionPromptResponse(true, true, false))
+                if (bundledInstalling > 0 && (extension.id == UBO_ID || extension.id == DARK_ID || DEFAULT_ADDONS.any { it.first == extension.id })) {
+                    return GeckoResult.fromValue(WebExtension.PermissionPromptResponse(true, true, false))
+                }
                 val r = GeckoResult<WebExtension.PermissionPromptResponse>()
                 // The name we started the install with, if we had one: Gecko hasn't filled in its
                 // own metadata yet at this point, and the prompt must not say "null" or an id.
@@ -187,15 +191,21 @@ object Engine {
             runCatching { ctx.assets.open("ublock_origin.xpi").use { i -> f.outputStream().use { i.copyTo(it) } } }
             main.post {
                 val ctrl = runtime.webExtensionController
+                // Held from the install attempt until it settles, so the permission prompt (if Gecko
+                // asks at all) recognises this as Arq's own setup rather than a user install.
+                var held = true
+                fun release() { if (held) { held = false; bundledInstalling-- } }
                 val done = { ext: WebExtension? ->
+                    release()
                     adBlockInstalling.value = false
                     if (ext != null) ctrl.setAllowedInPrivateBrowsing(ext, true)
                     Prefs.adBlockChecked = System.currentTimeMillis().toString()
                     refreshExtensions()
                 }
+                bundledInstalling++
                 ctrl.install("file://" + f.absolutePath, WebExtensionController.INSTALLATION_METHOD_FROM_FILE).accept({ done(it) }, { e ->
                     Log.w(TAG, "bundled uBO install failed, trying AMO", e)
-                    ctrl.install(UBO_AMO).accept({ done(it) }, { e2 -> adBlockInstalling.value = false; Log.e(TAG, "uBO install failed", e2) })
+                    ctrl.install(UBO_AMO).accept({ done(it) }, { e2 -> release(); adBlockInstalling.value = false; Log.e(TAG, "uBO install failed", e2) })
                 })
             }
         }
@@ -249,38 +259,53 @@ object Engine {
             val f = java.io.File(appCtx.filesDir, asset)
             runCatching { appCtx.assets.open(asset).use { i -> f.outputStream().use { i.copyTo(it) } } }
             main.post {
+                // Held while the install runs, so Gecko's permission prompt (if any) sees it as part
+                // of Arq's own setup and doesn't ask the user to confirm their own bundled add-on.
+                bundledInstalling++
                 runtime.webExtensionController.install("file://" + f.absolutePath, WebExtensionController.INSTALLATION_METHOD_FROM_FILE)
-                    .accept({ done(it) }, { e -> Log.w(TAG, "bundled $asset install failed", e); done(null) })
+                    .accept({ bundledInstalling--; done(it) }, { e -> Log.w(TAG, "bundled $asset install failed", e); bundledInstalling--; done(null) })
             }
         }
     }
 
     // ------------------------------------------- privacy add-ons every install starts with
 
-    /** ClearURLs and Privacy Badger, shipped in the APK like uBlock Origin so first run works offline. */
+    const val BW_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}"
+
+    /** ClearURLs, Privacy Badger and Bitwarden, shipped in the APK like uBlock Origin so first run works offline. */
     private val DEFAULT_ADDONS = listOf(
         Triple("{74145f27-f039-47ce-a470-a662b129930a}", "clearurls.xpi", "ClearURLs"),
         Triple("jid1-MnnxcxisBPnSXQ@jetpack", "privacy_badger.xpi", "Privacy Badger"),
+        Triple(BW_ID, "bitwarden.xpi", "Bitwarden"),
     )
+    /** Bumped when a new add-on joins DEFAULT_ADDONS — see Prefs.defaultsGen. */
+    private const val DEFAULTS_GEN = 1
     private var defaultsInstalling = false
+    /** Add-on ids Arq's own setup is installing right now — a user's own pick of the same one doesn't install twice. */
+    private val installingIds = mutableSetOf<String>()
 
-    /** Installs the bundled privacy add-ons once, on first run (retried on the next start if it failed). */
+    /** Install attempts started by Arq's own setup (bundled add-ons): no confirmation prompt. */
+    private var bundledInstalling = 0
+
+    /** Installs the bundled defaults, once per generation — so a new one reaches existing installs too. */
     fun ensureDefaults(ctx: Context) {
-        if (Prefs.defaultsInstalled || defaultsInstalling || !isReady) return
+        if (Prefs.defaultsGen >= DEFAULTS_GEN || defaultsInstalling || !isReady) return
         defaultsInstalling = true
         val ctrl = runtime.webExtensionController
         ctrl.list().accept { list ->
             val have = list?.mapNotNull { it.id }?.toSet().orEmpty()
             val missing = DEFAULT_ADDONS.filter { (id, _, _) -> id !in have }
-            if (missing.isEmpty()) { defaultsInstalling = false; Prefs.defaultsInstalled = true; refreshExtensions(); return@accept }
+            if (missing.isEmpty()) { defaultsInstalling = false; Prefs.defaultsGen = DEFAULTS_GEN; refreshExtensions(); return@accept }
             var left = missing.size
             var failed = false
             missing.forEach { (id, asset, name) ->
+                installingIds.add(id)
                 installBundled(asset) { e ->
+                    installingIds.remove(id)
                     if (e != null) { Addons.names[id] = name; ctrl.setAllowedInPrivateBrowsing(e, true) } else failed = true
                     if (--left == 0) {
                         defaultsInstalling = false
-                        if (!failed) Prefs.defaultsInstalled = true
+                        if (!failed) Prefs.defaultsGen = DEFAULTS_GEN
                         refreshExtensions()
                     }
                 }
@@ -307,15 +332,27 @@ object Engine {
     fun refreshExtensions() {
         runtime.webExtensionController.list().accept { list ->
             extensions.clear()
-            list?.filter { !it.isBuiltIn }?.let { extensions.addAll(it) }
+            val ours = list?.filter { !it.isBuiltIn }.orEmpty()
+            // Attaching the delegate replays the extension's current toolbar action (if it has one),
+            // which is what a tap needs to open its popup.
+            ours.forEach { it.setActionDelegate(actionDelegate) }
+            extensions.addAll(ours)
         }
     }
 
-    fun install(url: String, name: String? = null, onDone: (Throwable?) -> Unit) {
-        pendingInstallName = name
-        runtime.webExtensionController.install(url).accept({
-            pendingInstallName = null; refreshExtensions(); onDone(null)
-        }, { e -> pendingInstallName = null; onDone(e ?: Exception("Install failed")) })
+    fun install(url: String, name: String? = null, skipIf: String? = null, onDone: (Throwable?) -> Unit) {
+        fun go() {
+            pendingInstallName = name
+            runtime.webExtensionController.install(url).accept({
+                pendingInstallName = null; refreshExtensions(); onDone(null)
+            }, { e -> pendingInstallName = null; onDone(e ?: Exception("Install failed")) })
+        }
+        // A bundled add-on is already (or about to be) part of Arq's own package: nothing to install twice.
+        if (skipIf == null) { go(); return }
+        if (skipIf in installingIds) { onDone(null); return }
+        runtime.webExtensionController.list().accept({ l ->
+            if (l?.any { it.id == skipIf } == true) onDone(null) else go()
+        }, { go() })
     }
 
     private var pendingInstallName: String? = null
@@ -323,12 +360,67 @@ object Engine {
     /** The extension's display name, or null when neither Gecko nor addons.mozilla.org has one yet. */
     fun nameOrNull(ext: WebExtension): String? {
         val own = ext.metaData?.name?.trim()
-        if (!own.isNullOrEmpty() && !own.equals("null", true)) return own
+        // An unresolved "__MSG_…__" placeholder from the manifest is not a name.
+        if (!own.isNullOrEmpty() && !own.equals("null", true) && !own.contains("__MSG_")) return own
         return Addons.names[ext.id]
     }
 
     /** The extension's display name — never null, blank or the string "null"; falls back to its id. */
     fun nameOf(ext: WebExtension): String = nameOrNull(ext) ?: ext.id
+
+    // ---------------------------------------------------------------- toolbar actions & popups
+
+    /** Each extension's toolbar action — its popup entry point — once Gecko has told us about it. */
+    private val actions = mutableMapOf<String, WebExtension.Action>()
+
+    /** The extension's toolbar action, or null when it has no browser/page action to click. */
+    fun actionFor(ext: WebExtension): WebExtension.Action? = actions[ext.id]
+
+    /** An extension popup being shown: the extension's id, and the session rendering its popup document. */
+    class Popup(val extId: String, val session: GeckoSession)
+
+    val popup = androidx.compose.runtime.mutableStateOf<Popup?>(null)
+
+    private val actionDelegate = object : WebExtension.ActionDelegate {
+        override fun onBrowserAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
+            if (session == null) actions[extension.id] = action // the tab-independent default
+        }
+
+        override fun onPageAction(extension: WebExtension, session: GeckoSession?, action: WebExtension.Action) {
+            if (session == null) actions.putIfAbsent(extension.id, action) // a browser action wins if both exist
+        }
+
+        override fun onTogglePopup(extension: WebExtension, action: WebExtension.Action): GeckoResult<GeckoSession>? {
+            // Gecko asks to toggle: a second click on the same extension closes what it opened.
+            if (popup.value?.extId == extension.id) { popup.value = null; return null }
+            return openPopup(extension)
+        }
+
+        override fun onOpenPopup(extension: WebExtension, action: WebExtension.Action): GeckoResult<GeckoSession>? {
+            // The extension itself asked for its popup (browser.action.openPopup): already up, keep it.
+            val open = popup.value
+            if (open?.extId == extension.id) return GeckoResult.fromValue(open.session)
+            return openPopup(extension)
+        }
+    }
+
+    /**
+     * A fresh session Gecko loads the popup document into; the add-ons screen attaches it to the
+     * GeckoView inside its popup sheet. Returning null closes a popup that is already showing.
+     */
+    private fun openPopup(extension: WebExtension): GeckoResult<GeckoSession> {
+        popup.value = null // any session still up is closed by the sheet when it swaps
+        val s = GeckoSession()
+        s.setContentDelegate(object : GeckoSession.ContentDelegate {
+            // The extension closed itself (window.close()).
+            override fun onCloseRequest(session: GeckoSession) {
+                if (popup.value?.session === session) popup.value = null
+            }
+        })
+        s.open(runtime)
+        popup.value = Popup(extension.id, s)
+        return GeckoResult.fromValue(s)
+    }
 
     private fun colorScheme() = when (Prefs.webTheme) {
         1 -> GeckoRuntimeSettings.COLOR_SCHEME_LIGHT

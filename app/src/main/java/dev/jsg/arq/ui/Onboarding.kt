@@ -49,12 +49,14 @@ import dev.jsg.arq.data.Prefs
 import org.mozilla.geckoview.WebExtension
 
 /** A password manager offered on first run. [xpi] installs it from addons.mozilla.org; null is Android autofill. */
-private data class PmOption(val name: String, val note: String, val xpi: String? = null)
+private data class PmOption(val name: String, val note: String, val xpi: String? = null, val id: String? = null)
 
 private val AMO = "https://addons.mozilla.org/firefox/downloads/latest/"
 
 private val passwordManagers = listOf(
-    PmOption("Bitwarden", "Free and open source. Holds your vault itself, in the browser.", AMO + "bitwarden-password-manager/latest.xpi"),
+    // Bitwarden also ships inside Arq (see Engine.DEFAULT_ADDONS), so [id] lets the install skip it
+    // when the bundled copy has already landed.
+    PmOption("Bitwarden", "Free and open source. Holds your vault itself, in the browser.", AMO + "bitwarden-password-manager/latest.xpi", dev.jsg.arq.browser.Engine.BW_ID),
     PmOption("Proton Pass", "End-to-end encrypted, free tier, from Proton.", AMO + "proton-pass/latest.xpi"),
     PmOption("1Password", "Paid. Family and team vaults, travel and identity features.", AMO + "1password-x-password-manager/latest.xpi"),
     PmOption("KeePassXC-Browser", "Fills from the KeePassXC database on your computer.", AMO + "keepassxc-browser/latest.xpi"),
@@ -71,11 +73,11 @@ fun Onboarding(onDone: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf<String?>(null) }
 
-    fun finish(xpi: String? = null, name: String? = null) {
+    fun finish(xpi: String? = null, name: String? = null, id: String? = null) {
         Prefs.arkPasswords = false
         Prefs.onboarded = true
         if (xpi != null && name != null) {
-            Engine.install(xpi, name) { err ->
+            Engine.install(xpi, name, skipIf = id) { err ->
                 val cancelled = (err as? WebExtension.InstallException)?.code == WebExtension.InstallException.ErrorCodes.ERROR_USER_CANCELED
                 if (err == null) Browser.host?.snack("$name added")
                 else if (!cancelled) Browser.host?.snack("Couldn't add $name: ${err.message}")
@@ -129,7 +131,7 @@ fun Onboarding(onDone: () -> Unit) {
                         color = cs.surfaceContainerHigh,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clickable(enabled = busy == null) {
                             busy = pm.name
-                            finish(pm.xpi, pm.name)
+                            finish(pm.xpi, pm.name, pm.id)
                         },
                     ) {
                         Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {

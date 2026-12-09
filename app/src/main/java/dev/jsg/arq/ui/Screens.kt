@@ -1,11 +1,13 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
 package dev.jsg.arq.ui
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -66,9 +69,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import dev.jsg.arq.MainActivity
 import dev.jsg.arq.browser.Browser
 import dev.jsg.arq.browser.Downloads
@@ -79,6 +84,7 @@ import dev.jsg.arq.data.HistoryStore
 import dev.jsg.arq.data.Prefs
 import dev.jsg.arq.net.Net
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import org.mozilla.geckoview.StorageController
@@ -1030,6 +1036,32 @@ fun ExtensionsScreen(onBack: () -> Unit) {
     var found by remember { mutableStateOf<List<dev.jsg.arq.browser.Addons.Found>?>(null) }
     var searchError by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf<org.mozilla.geckoview.WebExtension?>(null) }
+    // Long-press menu (Settings / Update / About), the popup sheet, and a tap still waiting to see
+    // whether the extension has a popup. `last*` keep a sheet's header up while it slides away.
+    var menuFor by remember { mutableStateOf<org.mozilla.geckoview.WebExtension?>(null) }
+    var lastMenu by remember { mutableStateOf<org.mozilla.geckoview.WebExtension?>(null) }
+    var tapWait by remember { mutableStateOf<org.mozilla.geckoview.WebExtension?>(null) }
+    val popup = Engine.popup.value
+    var lastPopup by remember { mutableStateOf<Engine.Popup?>(null) }
+    if (popup != null) lastPopup = popup
+    if (menuFor != null) lastMenu = menuFor
+
+    // A tap calls action.click(): Gecko answers with the popup URI when there is one (loading it into
+    // the session we hand back) and with nothing when there isn't — then it falls back to the menu.
+    // If the popup turns up late instead, the menu stands down so only one sheet is ever up.
+    LaunchedEffect(popup, tapWait) {
+        if (popup != null) { tapWait = null; menuFor = null; return@LaunchedEffect }
+        val e = tapWait ?: return@LaunchedEffect
+        delay(600)
+        if (tapWait === e) { tapWait = null; menuFor = e }
+    }
+
+    fun tap(e: org.mozilla.geckoview.WebExtension) {
+        val action = Engine.actionFor(e)
+        // No toolbar button at all: there is no popup to open, so go straight to the menu.
+        if (action == null) menuFor = e else { action.click(); tapWait = e }
+    }
+
     LaunchedEffect(Unit) { Engine.refreshExtensions() }
     LaunchedEffect(query) {
         kotlinx.coroutines.delay(if (query.isBlank()) 0 else 400)
@@ -1050,7 +1082,15 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                 item { SectionLabel("Installed") }
                 itemsIndexed(Engine.extensions, key = { _, e -> e.id }) { i, e ->
                     val md = e.metaData ?: return@itemsIndexed
-                    Surface(onClick = { details = e }, shape = segmentShape(i, Engine.extensions.size), color = cs.surfaceContainerHighest, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+                    Surface(
+                        shape = segmentShape(i, Engine.extensions.size), color = cs.surfaceContainerHighest,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 2.dp)
+                            // Tap opens the extension's own popup (or its menu when it has none);
+                            // a long press goes straight to Settings / Update / About.
+                            .combinedClickable(onClick = { tap(e) }, onLongClick = { tapWait = null; menuFor = e }),
+                    ) {
                         Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             ExtIcon(e, 40.dp)
                             Spacer(Modifier.width(14.dp))
@@ -1112,6 +1152,79 @@ fun ExtensionsScreen(onBack: () -> Unit) {
         }
     }
 
+    // ---- The extension's own popup document, rendered in a sheet instead of a new tab.
+    val popupExt = Engine.extensions.firstOrNull { it.id == (popup ?: lastPopup)?.extId }
+    val attached = remember { arrayOfNulls<org.mozilla.geckoview.GeckoSession>(1) }
+    val popupView = remember { arrayOfNulls<org.mozilla.geckoview.GeckoView>(1) }
+    ArcSheet(popup != null, onDismiss = { Engine.popup.value = null }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (popupExt != null) { ExtIcon(popupExt, 30.dp); Spacer(Modifier.width(12.dp)) }
+            Text(
+                popupExt?.let { Engine.nameOf(it) } ?: "Add-on",
+                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = { Engine.popup.value = null }) { MIcon(Sym.Close, "Close") }
+        }
+        Spacer(Modifier.height(10.dp))
+        AndroidView(
+            factory = { ctx ->
+                org.mozilla.geckoview.GeckoView(ctx).apply {
+                    // A texture view sits over the browsing view behind the sheet without fighting it for the window's surface.
+                    setViewBackend(org.mozilla.geckoview.GeckoView.BACKEND_TEXTURE_VIEW)
+                    popupView[0] = this
+                }
+            },
+            update = { gv ->
+                val s = popup?.session
+                if (s !== attached[0]) {
+                    // GeckoView only takes a non-null session: release the old one first (that's the
+                    // detach), then hand over the new popup — or nothing, once it has been dismissed.
+                    val old = gv.releaseSession()
+                    attached[0] = s
+                    if (s != null) gv.setSession(s)
+                    if (old != null && old !== s) runCatching { old.close() }
+                }
+            },
+            modifier = Modifier.fillMaxWidth().height((LocalConfiguration.current.screenHeightDp * 0.6f).coerceAtMost(560f).dp),
+        )
+    }
+
+    // ---- Long press on an installed add-on: its real controls.
+    val menuExt = menuFor ?: lastMenu
+    ArcSheet(menuFor != null, onDismiss = { menuFor = null }) {
+        val e = menuExt ?: return@ArcSheet
+        val md = e.metaData
+        val name = Engine.nameOf(e)
+        Text(name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(18.dp))
+        val options = md?.optionsPageUrl?.takeIf { it.isNotBlank() }
+        val openSettings: (() -> Unit)? = if (options == null) null else fun() { menuFor = null; Browser.newTab(options); onBack() }
+        MenuRow(Sym.Settings, "Settings", if (options == null) "This add-on has none" else null, onClick = openSettings)
+        MenuRow(Sym.Refresh, "Update", null, onClick = {
+            menuFor = null
+            Engine.runtime.webExtensionController.update(e).accept({ u ->
+                Engine.refreshExtensions()
+                Browser.host?.snack(if (u == null) "$name is up to date" else "$name updated")
+            }, { err -> Browser.host?.snack("Couldn't update $name" + (err?.message?.let { ": $it" } ?: "")) })
+        })
+        MenuRow(Sym.Description, "About", md?.version?.let { "Version $it" }, onClick = {
+            if (md != null) { details = e; menuFor = null }
+        })
+    }
+
+    // The popup's session outlives the sheet's slide-away; drop it when this screen goes away.
+    DisposableEffect(Unit) {
+        onDispose {
+            val released = popupView[0]?.releaseSession()
+            val live = Engine.popup.value
+            val s = attached[0]
+            attached[0] = null
+            Engine.popup.value = null
+            listOfNotNull(released, s, live?.session).distinct().forEach { runCatching { it.close() } }
+        }
+    }
+
     details?.let { e ->
         val md = e.metaData ?: return@let
         val ctrl = Engine.runtime.webExtensionController
@@ -1121,8 +1234,29 @@ fun ExtensionsScreen(onBack: () -> Unit) {
             title = { Text(Engine.nameOf(e)) },
             text = {
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    md.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    // An unresolved "__MSG_…__" placeholder from the manifest is not a description.
+                    md.description?.takeIf { it.isNotBlank() && !it.contains("__MSG_") }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     Text("Version ${md.version}" + (md.creatorName?.let { " · by $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    // The homepage from the manifest, when it declares one.
+                    md.homepageUrl?.takeIf { it.isNotBlank() }?.let { hp ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .clip(CircleShape)
+                                .clickable { Browser.newTab(hp); details = null; onBack() }
+                                .heightIn(min = 40.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MIcon(Sym.Public, null, Modifier.size(20.dp), tint = cs.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                hp.removePrefix("https://").removePrefix("http://"),
+                                style = MaterialTheme.typography.bodyMedium, color = cs.primary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     val plain = dev.jsg.arq.browser.Addons.plain(md.requiredPermissions.toList(), md.requiredOrigins.toList())
                     if (plain.isNotEmpty()) {
                         Text("It can:", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
@@ -1134,13 +1268,6 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                         }.heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) { Text("Run in private tabs", Modifier.weight(1f)); Switch(md.allowedInPrivateBrowsing, null) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        if (md.optionsPageUrl != null) FilledTonalButton({ Browser.newTab(md.optionsPageUrl); details = null; onBack() }) { Text("Settings") }
-                        FilledTonalButton({
-                            ctrl.update(e).accept({ u -> Engine.refreshExtensions(); Browser.host?.snack(if (u == null) "${Engine.nameOf(e)} is up to date" else "${Engine.nameOf(e)} updated") }, { Browser.host?.snack("Couldn't check for updates") })
-                            details = null
-                        }) { Text("Update") }
-                    }
                 }
             },
             confirmButton = { TextButton({ details = null }) { Text("Done") } },

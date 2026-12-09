@@ -226,7 +226,7 @@ private fun HoldButton(enabled: Boolean, onClick: () -> Unit, onHold: () -> Unit
 }
 
 @Composable
-private fun MenuRow(
+fun MenuRow(
     icon: String, title: String, subtitle: String?, onClick: (() -> Unit)?, checked: Boolean? = null, enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {

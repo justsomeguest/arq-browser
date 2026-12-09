@@ -32,14 +32,22 @@ object Addons {
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
                 val file = o.optJSONObject("current_version")?.optJSONObject("file") ?: return@mapNotNull null
+                // AMO sends names/summaries as {lang: text, …, "_default": lang}, and a missing translation
+                // is an explicit JSON null — whose optString is the literal "null", which would skip past
+                // every fallback and leave the slug. Try the device language, then the locale AMO itself
+                // picked, then English, then anything that isn't null; never fall through to the slug.
                 fun text(k: String): String {
-                    val v = o.opt(k) ?: return ""
-                    if (v === JSONObject.NULL) return ""
-                    val s = if (v is JSONObject) {
-                        v.optString(lang).ifBlank { v.optString("en-US").ifBlank { v.keys().asSequence().firstOrNull()?.let { v.optString(it) } ?: "" } }
-                    } else v.toString()
-                    // JSON nulls stringify to "null" — never show that as an add-on's name or summary.
-                    return s.trim().takeIf { it.isNotEmpty() && !it.equals("null", true) } ?: ""
+                    val v = o.opt(k)
+                    if (v === null || v === JSONObject.NULL) return ""
+                    if (v !is JSONObject) return v.toString().trim().takeIf { it.isNotEmpty() && !it.equals("null", true) } ?: ""
+                    val def = v.opt("_default") as? String
+                    for (l in listOf(lang, def, "en-US").filterNotNull().distinct()) {
+                        val s = v.opt(l)
+                        if (s is String && s.isNotBlank()) return s.trim()
+                    }
+                    return v.keys().asSequence().filter { it != "_default" }
+                        .mapNotNull { key -> (v.opt(key) as? String)?.takeIf { it.isNotBlank() } }
+                        .firstOrNull()?.trim() ?: ""
                 }
                 val perms = file.optJSONArray("permissions")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty() +
                     file.optJSONArray("host_permissions")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()

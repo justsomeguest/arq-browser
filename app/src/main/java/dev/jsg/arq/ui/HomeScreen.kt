@@ -507,25 +507,30 @@ private val unusedPadding = PaddingValues(0.dp)
 fun homepageUrl(): String? =
     if (Prefs.homeMode == 2 && Prefs.homeUrl.isNotBlank()) dev.jsg.arq.browser.Search.resolve(Prefs.homeUrl.trim()) else null
 
-/** Blank new tab: just the app logo, which a flick sets spinning and which then balances back upright. Tap anywhere but the logo to search. */
+/** Arc-style empty new tab: just the app logo, which you can grab, throw and spin. Tap anywhere to search. */
 @Composable
 fun BlankHome(onSearch: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    // Throwing the logo around would also flip the screen with auto-rotate: hold the current orientation
+    // while this page is up, and hand it back to the system when leaving.
+    val ctx = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        var c: android.content.Context? = ctx
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val activity = c as? android.app.Activity
+        val before = activity?.requestedOrientation
+        activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { if (activity != null && before != null) activity.requestedOrientation = before }
+    }
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(cs.surface)
-            .clip(CircleShape)
-            .pointerInput(Unit) {
-                // The logo's own square is reserved for dragging it; a tap there does nothing.
-                val half = 54.dp.toPx()
-                val centre = Offset(size.width / 2f, size.height / 2f)
-                detectTapGestures { p ->
-                    if (abs(p.x - centre.x) > half || abs(p.y - centre.y) > half) onSearch()
-                }
-            },
+        Modifier.fillMaxSize().background(cs.surface).semantics(mergeDescendants = true) {
+            role = androidx.compose.ui.semantics.Role.Button
+            contentDescription = "Search or type an address"
+            onClick { onSearch(); true }
+        },
         contentAlignment = Alignment.Center,
     ) {
-        SpinningLogo()
+        // The adaptive-icon foreground (artwork in the middle of a 108dp canvas), as a throwable toy.
+        ThrowableLogo(onTap = onSearch)
     }
 }

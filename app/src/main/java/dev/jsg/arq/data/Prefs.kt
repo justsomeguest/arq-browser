@@ -132,9 +132,10 @@ object Prefs {
     // First run
     var onboarded by Pref("onboarded", false) // the welcome + password manager choice has been shown
 
-    // ClearURLs and Privacy Badger are in every install; set once they're both actually installed
-    // (so a failed first run retries next start, and add-ons the user removes stay removed).
-    var defaultsInstalled by Pref("defaultsInstalled", false)
+    // Which generation of the bundled defaults has landed: bumped whenever a new add-on joins the
+    // list (Bitwarden was second), so existing installs pick it up once, while add-ons the user
+    // removes stay removed — a failed first run retries on the next start instead.
+    var defaultsGen by Pref("defaultsGen", 0)
 
     // Tabs
     var sleepAfter by Pref("sleepAfter", 1)        // put idle tabs to sleep after: 0 five minutes, 1 half an hour, 2 two hours, 3 never
