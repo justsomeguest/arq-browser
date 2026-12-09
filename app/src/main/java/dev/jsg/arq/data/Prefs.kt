@@ -32,6 +32,7 @@ object Prefs {
         awake.addAll(loadSet("awake"))
         loadHidden()
         loadBookmarks()
+        loadFolders()
     }
 
     private class Pref<T>(val key: String, val def: T) : ReadWriteProperty<Any?, T> {
@@ -361,6 +362,67 @@ object Prefs {
         } else {
             bookmarks.add(0, Bookmark(url, title)); saveBookmarks(); true
         }
+    }
+
+    // Bookmark folders — a flat list of names; "" is the root.
+    val folders = mutableStateListOf<String>()
+
+    private fun loadFolders() {
+        folders.clear()
+        val arr = runCatching { JSONArray(sp.getString("bookmarkFolders", "[]")) }.getOrDefault(JSONArray())
+        for (i in 0 until arr.length()) folders += arr.getString(i)
+    }
+
+    private fun saveFolders() {
+        val arr = JSONArray()
+        folders.forEach { arr.put(it) }
+        sp.edit { putString("bookmarkFolders", arr.toString()) }
+    }
+
+    /** Adds a new folder; false if the name is blank or already taken. */
+    fun addFolder(name: String): Boolean {
+        val n = name.trim()
+        if (n.isEmpty() || folders.any { it.equals(n, true) }) return false
+        folders += n; saveFolders(); return true
+    }
+
+    fun renameFolder(old: String, name: String) {
+        val n = name.trim()
+        if (n.isEmpty() || n.equals(old, true) || folders.any { it.equals(n, true) }) return
+        val i = folders.indexOf(old)
+        if (i >= 0) folders[i] = n else folders += n
+        saveFolders()
+        for (j in bookmarks.indices) if (bookmarks[j].folder == old) bookmarks[j] = bookmarks[j].copy(folder = n)
+        saveBookmarks()
+    }
+
+    /** Deletes a folder; its bookmarks move back to the root. */
+    fun deleteFolder(name: String) {
+        folders.remove(name)
+        saveFolders()
+        var moved = false
+        for (j in bookmarks.indices) if (bookmarks[j].folder == name) {
+            bookmarks[j] = bookmarks[j].copy(folder = ""); moved = true
+        }
+        if (moved) saveBookmarks()
+    }
+
+    /** Edits a bookmark's name, url and folder in place. Keeps the old url if the new one is already taken. */
+    fun updateBookmark(url: String, title: String, newUrl: String, folder: String) {
+        val i = bookmarks.indexOfFirst { sameUrl(it.url, url) }
+        if (i < 0) return
+        val u = newUrl.trim().ifBlank { url }
+        val clash = bookmarks.withIndex().any { (j, b) -> j != i && sameUrl(b.url, u) }
+        bookmarks[i] = Bookmark(if (clash) url else u, title.trim().ifBlank { u }, folder)
+        saveBookmarks()
+    }
+
+    /** Moves a bookmark into [folder] ("" for the root). */
+    fun moveBookmark(url: String, folder: String) {
+        val i = bookmarks.indexOfFirst { sameUrl(it.url, url) }
+        if (i < 0 || bookmarks[i].folder == folder) return
+        bookmarks[i] = bookmarks[i].copy(folder = folder)
+        saveBookmarks()
     }
 
     // Per-site zoom

@@ -8,7 +8,8 @@ object Sym {
     const val ArrowBack = "\uE5C4" // arrow_back
     const val ArrowForward = "\uE5C8" // arrow_forward
     const val Block = "\uE14B" // block
-    const val Bookmark = "\uE866" // bookmark
+    const val Bookmark = "\uE8E7" // bookmark
+    const val Bookmarks = "\uE98B" // bookmarks
     const val Bolt = "\uEA0B" // bolt
     const val CameraAlt = "\uE412" // photo_camera
     const val Check = "\uE668" // check
@@ -26,6 +27,7 @@ object Sym {
     const val Fire = "" // local_fire_department
     const val Extension = "\uE87B" // extension
     const val FindInPage = "\uE880" // find_in_page
+    const val Folder = "\uE2C7" // folder
     const val FolderOpen = "\uE2C8" // folder_open
     const val FormatListBulleted = "\uE241" // format_list_bulleted
     const val GridView = "\uE9B0" // grid_view

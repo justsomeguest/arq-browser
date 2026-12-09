@@ -133,7 +133,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
                 Triple(Sym.FindInPage, "Find") { onAction(MenuAction.Find) },
                 Triple(Sym.Share, "Share") { tab?.let { Browser.host?.share(it.title, it.url) } },
                 Triple(Sym.Settings, "Site Settings") { onAction(MenuAction.SiteSettings) },
-                Triple(if (bookmarked) "*" + Sym.Bookmark else Sym.Bookmark, if (bookmarked) "Remove Bookmark" else "Bookmark") {
+                Triple(if (bookmarked) Sym.Bookmark else "!" + Sym.Bookmark, if (bookmarked) "Remove Bookmark" else "Bookmark") {
                     tab?.let { t ->
                         val now = Prefs.toggleBookmark(t.url, t.displayTitle)
                         Browser.host?.snack(if (now) "Bookmarked ${t.title}" else "Removed bookmark")
@@ -163,7 +163,7 @@ private fun MenuSheetBody(tab: Tab?, onAction: (MenuAction) -> Unit, onDismiss: 
         MenuRow(Sym.DesktopWindows, "Desktop Site", null, onClick = { tab?.let { Browser.setDesktop(it, !it.desktop) } }, checked = tab?.desktop == true, enabled = tab != null) {
             Checkbox(checked = tab?.desktop == true, onCheckedChange = null, enabled = tab != null)
         }
-        MenuRow(Sym.Bookmark, "Bookmarks", if (Prefs.bookmarks.isEmpty()) "Nothing saved yet" else "${Prefs.bookmarks.size} saved", onClick = { onAction(MenuAction.Bookmark) })
+        MenuRow(Sym.Bookmarks, "Bookmarks", if (Prefs.bookmarks.isEmpty()) "Nothing saved yet" else "${Prefs.bookmarks.size} saved", onClick = { onAction(MenuAction.Bookmark) })
 
         // ---- "More" handle: tap (or just scroll) to reach the extra tools, tap again to go back up.
         val opened = if (scroll.maxValue > 0) scroll.value.toFloat() / scroll.maxValue else 0f

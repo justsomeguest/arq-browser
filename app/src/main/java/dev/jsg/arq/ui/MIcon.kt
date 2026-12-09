@@ -32,7 +32,8 @@ private object SymbolVectors {
 /**
  * Material 3 Expressive icon (Material Symbols Rounded).
  * Same parameter order as material3 Icon. Icons are drawn in the filled style throughout; pass filled = false for
- * the outlined one. (A "*" prefix, from when outlined was the default, still means filled.)
+ * the outlined one. (A "*" prefix, from when outlined was the default, still means filled; a "!" prefix forces the
+ * outlined one, for a state that flips between the two — an un/bookmarked tile, say.)
  * Drawn as vector paths, so it renders identically everywhere — independent of system font weight or font hooks.
  */
 @Composable
@@ -43,8 +44,12 @@ fun MIcon(
     tint: Color = LocalContentColor.current,
     filled: Boolean = true,
 ) {
-    val isFilled = filled || name.startsWith("*")
-    val glyph = name.removePrefix("*").firstOrNull() ?: return
+    val isFilled = when {
+        name.startsWith("*") -> true
+        name.startsWith("!") -> false
+        else -> filled
+    }
+    val glyph = name.removePrefix("*").removePrefix("!").firstOrNull() ?: return
     val vector = remember(glyph, isFilled) { SymbolVectors.get(glyph, isFilled) }
     Icon(vector, contentDescription, modifier.size(24.dp), tint = tint)
 }
