@@ -5,8 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release signing lives outside the repo: ~/.ark-signing/signing.properties (or the file named by
-// ARK_SIGNING) points at the keystore and password (new.store / new.alias / new.pass). Without it, release
+// Release signing lives outside the repo: ~/.arq-signing/signing.properties (or the file named by
+// ARQ_SIGNING) points at the keystore and password (new.store / new.alias / new.pass). The keystore itself
+// is never committed — GitHub only ever sees files inside the repo. Without it, release
 // builds come out unsigned and debug builds use the normal Android debug key.
 //
 // Releases are signed with the new key ONLY, with no rotation lineage. 1.6.0 shipped a v3 rotation
@@ -17,7 +18,7 @@ plugins {
 // new-key-only update and drop the old key from their history; phones still on 1.5.x or older must
 // install 1.6.0 first (or reinstall).
 val signing = Properties().apply {
-    val f = file(System.getenv("ARK_SIGNING") ?: "${System.getProperty("user.home")}/.ark-signing/signing.properties")
+    val f = file(System.getenv("ARQ_SIGNING") ?: "${System.getProperty("user.home")}/.arq-signing/signing.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 val hasSigning = signing.getProperty("new.store") != null
@@ -33,11 +34,11 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 27
-        versionName = "1.0.0"
+        versionName = "1.0.1"
         buildConfigField("String", "UPDATE_REPO", "\"JustSomeGuest/Arq-Browser\"")
         // SHA-256 of the release signing certificate. The updater won't install an APK signed with anything else,
         // even one that came from the right GitHub repository.
-        buildConfigField("String", "UPDATE_CERT_SHA256", "\"43686640ccf63073fb45e642d1d5e2fab7ac8672d00fbb0e5f046c2632f5f890\"")
+        buildConfigField("String", "UPDATE_CERT_SHA256", "\"5ed19dd51d1f695d10789bee81a001303abebaf36ce509742022773c16f061bf\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // -ParkIdSuffix=.base installs a second copy next to the normal one (side-by-side benchmarking).
         providers.gradleProperty("arkIdSuffix").orNull?.let { applicationIdSuffix = it }

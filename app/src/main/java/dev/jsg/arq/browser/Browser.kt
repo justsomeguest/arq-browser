@@ -802,6 +802,23 @@ object Browser {
                 }
                 val scheme = request.uri.substringBefore(':').lowercase()
                 if (scheme in internalSchemes) return GeckoResult.allow()
+                // Cross-origin redirect in the same tab: ask first.
+                if (scheme == "http" || scheme == "https") {
+                    if (crossOriginTarget(t.host, request.uri)) {
+                        val r = GeckoResult<AllowOrDeny>()
+                        val targetHost = hostOf(request.uri).removePrefix("www.")
+                        main.post {
+                            push(Req.Confirm(
+                                "Redirect to another site?",
+                                "\"${t.host}\" wants to redirect you to \"$targetHost\". Allow this?",
+                                "Allow",
+                                action = { r.complete(AllowOrDeny.ALLOW) },
+                                cancel = { r.complete(AllowOrDeny.DENY) },
+                            ))
+                        }
+                        return r
+                    }
+                }
                 val opened = host?.openExternal(request.uri) == true
                 if (!opened && scheme == "intent") {
                     val fb = runCatching { Intent.parseUri(request.uri, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url") }.getOrNull()

@@ -1103,6 +1103,9 @@ fun ExtensionsScreen(onBack: () -> Unit) {
                                 (if (on) ctrl.enable(e, org.mozilla.geckoview.WebExtensionController.EnableSource.USER) else ctrl.disable(e, org.mozilla.geckoview.WebExtensionController.EnableSource.USER))
                                     .accept { Engine.refreshExtensions() }
                             })
+                            IconButton(onClick = {
+                                Engine.runtime.webExtensionController.uninstall(e).accept { Engine.refreshExtensions() }
+                            }) { MIcon(Sym.Delete, "Remove ${Engine.nameOf(e)}", tint = cs.error) }
                         }
                     }
                 }

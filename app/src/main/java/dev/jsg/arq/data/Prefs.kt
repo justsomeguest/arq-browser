@@ -91,7 +91,7 @@ object Prefs {
     var wikiLang by Pref("wikiLang", "en")
 
     // Privacy & security
-    var etp by Pref("etp", 2)                      // 0 off, 1 standard, 2 strict
+    var etp by Pref("etp", 0)                      // 0 off, 1 standard, 2 strict
     var httpsOnly by Pref("httpsOnly", true)
     var gpc by Pref("gpc", true)
     var doh by Pref("doh", 2)                      // index into Engine.DOH; Engine.DOH_CUSTOM uses dohCustom (Quad9)
