@@ -244,6 +244,25 @@ object Browser {
         return t
     }
 
+    /**
+     * A tab an extension opens with browser.tabs.create: Gecko opens the returned session itself
+     * and loads the address into it (see WebExtension.CreateTabDetails.url), so unlike [newTab]
+     * nothing is opened or loaded here. Without this, extensions like Violentmonkey fail with
+     * "tabs.create is not supported" and their install page never opens.
+     */
+    fun newExtensionTab(url: String?, private: Boolean = current?.private ?: false): GeckoSession {
+        val parent = if (current?.private == private) current else null
+        val t = Tab(nextId++, private, url ?: "", parentId = parent?.id)
+        if (!private) t.space = parent?.space ?: dev.jsg.arq.data.Spaces.current
+        val idx = parent?.let { tabs.indexOf(it) }?.takeIf { it >= 0 }
+        if (idx != null) tabs.add(idx + 1, t) else tabs.add(t)
+        if (private && url != null) dev.jsg.arq.net.Net.keepOffDisk(hostOf(url))
+        val s = createSession(t)
+        t.session = s
+        main.post { select(t); save() }
+        return s
+    }
+
     private fun parseState(raw: String?): GeckoSession.SessionState? =
         raw?.let { runCatching { GeckoSession.SessionState.fromString(it) }.getOrNull() }
 
@@ -949,6 +968,30 @@ object Browser {
                     Engine.install(response.uri) { e -> if (e == null) host?.snack("Add-on added") }
                     closeIfEmpty(t)
                     return
+                }
+                // A userscript is source code, not a page: Gecko renders a .user.js file as nothing at
+                // all (and otherwise just saves it silently). Show its text in the tab instead — the
+                // address bar keeps the real .user.js URL, and a userscript manager watching the
+                // request still gets its chance to open its install page in a new tab.
+                if (response.uri.substringBefore('?').endsWith(".user.js", true)) {
+                    val body = response.body
+                    if (body != null) {
+                        runCatching {
+                            val cap = 1_400_000 // base64 inflates ~4/3; Gecko caps data: URIs at 2 MB
+                            val out = java.io.ByteArrayOutputStream()
+                            val tmp = ByteArray(8192)
+                            var total = 0
+                            while (total < cap) {
+                                val n = body.read(tmp, 0, minOf(tmp.size, cap - total))
+                                if (n <= 0) break
+                                out.write(tmp, 0, n); total += n
+                            }
+                            body.close()
+                            val page = "data:text/plain;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                            main.post { t.errorPage = page; session.loadUri(page) }
+                        }.onFailure { runCatching { body.close() } }
+                        return
+                    }
                 }
                 Downloads.save(app, response, t.private, t.url)
                 closeIfEmpty(t)

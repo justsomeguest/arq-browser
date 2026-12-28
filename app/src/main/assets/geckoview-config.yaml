@@ -1,0 +1,6 @@
+# Preferences Arq ships with. Read by GeckoView at startup (GeckoRuntimeSettings.configFilePath):
+# the same config file automation uses, limited to prefs.
+prefs:
+  # User scripts are allowed out of the box — no "Allow User Scripts" switch to find first.
+  extensions.webextensions.userScripts.enabled: true
+  extensions.userScripts.mv3.enabled: true

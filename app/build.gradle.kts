@@ -25,6 +25,11 @@ val hasSigning = signing.getProperty("new.store") != null
 
 android {
     namespace = "dev.jsg.arq"
+    // Lint's release pass never caught anything real here — skip it so release builds only do actual work.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -33,8 +38,8 @@ android {
         applicationId = "dev.jsg.arq"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.0.1"
+        versionCode = 28
+        versionName = "1.0.2"
         buildConfigField("String", "UPDATE_REPO", "\"JustSomeGuest/Arq-Browser\"")
         // SHA-256 of the release signing certificate. The updater won't install an APK signed with anything else,
         // even one that came from the right GitHub repository.

@@ -56,6 +56,10 @@ object Engine {
     fun init(ctx: Context) {
         if (isReady) return
         appCtx = ctx.applicationContext
+        // Gecko's user-script prefs, shipped on: an add-on like Violentmonkey may register and run
+        // userscripts with no extra switch anywhere (the config file is how GeckoView takes prefs).
+        val cfg = java.io.File(appCtx.filesDir, "geckoview-config.yaml")
+        runCatching { appCtx.assets.open("geckoview-config.yaml").use { i -> cfg.outputStream().use { i.copyTo(it) } } }
         val doh = dohUri()
         val builder = GeckoRuntimeSettings.Builder()
             .javaScriptEnabled(Prefs.javascript)
@@ -66,6 +70,7 @@ object Engine {
             .fontSizeFactor(Prefs.fontScale)
             .consoleOutput(false)
             .aboutConfigEnabled(true)
+            .configFilePath(if (cfg.exists()) cfg.absolutePath else null)
             .webManifest(true)
             .loginAutofillEnabled(true)
             .translationsOfferPopup(true)
@@ -272,14 +277,15 @@ object Engine {
 
     const val BW_ID = "{446900e4-71c2-419f-a6a7-df9c091e268b}"
 
-    /** ClearURLs, Privacy Badger and Bitwarden, shipped in the APK like uBlock Origin so first run works offline. */
+    /** ClearURLs, Privacy Badger, Bitwarden and Violentmonkey, shipped in the APK like uBlock Origin so first run works offline. */
     private val DEFAULT_ADDONS = listOf(
         Triple("{74145f27-f039-47ce-a470-a662b129930a}", "clearurls.xpi", "ClearURLs"),
         Triple("jid1-MnnxcxisBPnSXQ@jetpack", "privacy_badger.xpi", "Privacy Badger"),
         Triple(BW_ID, "bitwarden.xpi", "Bitwarden"),
+        Triple("{aecec67f-0d10-4fa7-b7c7-609a2db280cf}", "violentmonkey.xpi", "Violentmonkey"),
     )
     /** Bumped when a new add-on joins DEFAULT_ADDONS — see Prefs.defaultsGen. */
-    private const val DEFAULTS_GEN = 1
+    private const val DEFAULTS_GEN = 2
     private var defaultsInstalling = false
     /** Add-on ids Arq's own setup is installing right now — a user's own pick of the same one doesn't install twice. */
     private val installingIds = mutableSetOf<String>()
@@ -334,8 +340,9 @@ object Engine {
             extensions.clear()
             val ours = list?.filter { !it.isBuiltIn }.orEmpty()
             // Attaching the delegate replays the extension's current toolbar action (if it has one),
-            // which is what a tap needs to open its popup.
-            ours.forEach { it.setActionDelegate(actionDelegate) }
+            // which is what a tap needs to open its popup. The TabDelegate is what lets an add-on
+            // open a new tab at all (browser.tabs.create).
+            ours.forEach { it.setActionDelegate(actionDelegate); it.setTabDelegate(tabDelegate) }
             extensions.addAll(ours)
         }
     }
@@ -401,6 +408,28 @@ object Engine {
             val open = popup.value
             if (open?.extId == extension.id) return GeckoResult.fromValue(open.session)
             return openPopup(extension)
+        }
+    }
+
+    /**
+     * browser.tabs.create (and an add-on opening its own options page): without a TabDelegate
+     * Gecko rejects the call with "tabs.create is not supported", which is why Violentmonkey's
+     * install page never opened for a .user.js link. The tab joins Arq's own tab model and Gecko
+     * loads the address into the returned session itself.
+     */
+    private val tabDelegate = object : WebExtension.TabDelegate {
+        override fun onNewTab(source: WebExtension, details: WebExtension.CreateTabDetails): GeckoResult<GeckoSession> =
+            GeckoResult.fromValue(Browser.newExtensionTab(details.url))
+
+        override fun onOpenOptionsPage(source: WebExtension) {
+            val md = source.metaData
+            val page = md.optionsPageUrl
+            if (page.isNullOrBlank()) return
+            // Gecko hands over whatever the manifest said; resolve a bare path against the add-on's base URL.
+            val base = md.baseUrl?.toString()?.trimEnd('/')
+            val url = if (page.startsWith("moz-extension:") || page.startsWith("http")) page
+            else "$base/" + page.trimStart('/')
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Browser.newExtensionTab(url) }
         }
     }
 
